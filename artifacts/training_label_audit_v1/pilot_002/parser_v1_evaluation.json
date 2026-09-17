@@ -1,0 +1,85 @@
+{
+  "counts": {
+    "aligned_events": 35,
+    "part_set_exact_events": 28,
+    "records": 20,
+    "relation_exact_events": 29,
+    "repeat_exact_events": 35,
+    "verb_exact_records": 14
+  },
+  "verb_mismatches": [
+    {
+      "gold_verbs": [
+        "race"
+      ],
+      "predicted_verbs": [
+        "run",
+        "pace"
+      ],
+      "record_id": "humanml3d:v1:011011:l002"
+    },
+    {
+      "gold_verbs": [
+        "step",
+        "jab"
+      ],
+      "predicted_verbs": [
+        "stgep",
+        "jab",
+        "alternate"
+      ],
+      "record_id": "humanml3d:v1:010597:l000"
+    },
+    {
+      "gold_verbs": [
+        "stretch"
+      ],
+      "predicted_verbs": [
+        "stretch",
+        "stretch"
+      ],
+      "record_id": "humanml3d:v1:014498:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "step",
+        "walk"
+      ],
+      "record_id": "humanml3d:v1:001067:l002"
+    },
+    {
+      "gold_verbs": [
+        "step",
+        "turn",
+        "walk"
+      ],
+      "predicted_verbs": [
+        "step",
+        "walk"
+      ],
+      "record_id": "humanml3d:v1:002253:l001"
+    },
+    {
+      "gold_verbs": [
+        "move",
+        "keep",
+        "increase",
+        "jump",
+        "stop"
+      ],
+      "predicted_verbs": [
+        "move",
+        "keep",
+        "run",
+        "jump",
+        "stop"
+      ],
+      "record_id": "humanml3d:v1:000449:l001"
+    }
+  ]
+}

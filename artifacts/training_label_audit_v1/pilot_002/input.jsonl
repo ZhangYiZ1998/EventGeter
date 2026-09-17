@@ -1,0 +1,20 @@
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:000331:l000","caption":"a man walks forward, stumbles, leans his left arm on a table, then walks backwards away from the table."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:001692:l000","caption":"a person is sitting, and rotating an object in front of them with both arms."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:008098:l001","caption":"a person stands still for a few seconds and then takes a few steps forward, then stops."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:008740:l001","caption":"a man puts both arms down and moves his head side to side and in a circular motion."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:007960:l000","caption":"a man runs forward several steps, stopping in a standing position."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:011011:l002","caption":"a person in a running position races four paces forward."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:005963:l001","caption":"a person brings arms slowly down and bends hands inward."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:008429:l002","caption":"taking two steps forward before making a right hand turn."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:000800:l000","caption":"a man lifts something up with two hands and then puts it back."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:012355:l002","caption":"take the both the hands and put into the hand."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:010597:l000","caption":"the person stgeps forward, jabbing alternating hands out."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:003311:l001","caption":"a person takes a wide step forward towards the left."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:004630:l002","caption":"a person walks forward, approach a table, put the left hand on the table and lean over the table."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:014498:l001","caption":"person person is stretching with his arms up and back down again."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:014030:l000","caption":"a person jumps up, flips backwards and twists in the air, landing on their back."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:001067:l002","caption":"a person walks forward, then, taking smaller steps than before, walks backwards."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:002253:l001","caption":"a person takes several steps forwards, does a 180 and walks back to original spot."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:000367:l002","caption":"a person is making a kicking motion."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:001136:l002","caption":"a person lifts right arm, scratches, then brings right arm down."}
+{"schema_version":"text_event_gold.training_audit.v0.1","record_id":"humanml3d:v1:000449:l001","caption":"move left leg forward and backward while keeping both arms in a running position, increase pace of leg movement until both legs are jumping back in forth, in place. stop movement abruptly"}

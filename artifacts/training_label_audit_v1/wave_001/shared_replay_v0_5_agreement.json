@@ -1,0 +1,295 @@
+{
+  "counts": {
+    "active_parts_exact_events": 36,
+    "aligned_events": 36,
+    "body_part_roles_exact_events": 34,
+    "body_parts_exact_events": 20,
+    "event_count_exact_records": 18,
+    "fully_exact_records": 3,
+    "local_text_exact_events": 36,
+    "records": 20,
+    "relation_cue_exact_events": 33,
+    "relation_exact_events": 34,
+    "repeat_exact_events": 36,
+    "trigger_exact_events": 33,
+    "verb_sequence_exact_records": 16
+  },
+  "disagreement_records": [
+    {
+      "kinds": [
+        "explicit_body_parts",
+        "relation",
+        "trigger_text"
+      ],
+      "record_id": "humanml3d:v1:013574:l000",
+      "verbs_a": [
+        "bend",
+        "jump",
+        "jump"
+      ],
+      "verbs_b": [
+        "bend",
+        "jump",
+        "jump"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:002718:l001",
+      "verbs_a": [
+        "lunge"
+      ],
+      "verbs_b": [
+        "lunge"
+      ]
+    },
+    {
+      "kinds": [
+        "relation_cue"
+      ],
+      "record_id": "humanml3d:v1:000856:l000",
+      "verbs_a": [
+        "jump",
+        "lift"
+      ],
+      "verbs_b": [
+        "jump",
+        "lift"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts",
+        "trigger_text"
+      ],
+      "record_id": "humanml3d:v1:000177:l001",
+      "verbs_a": [
+        "walk",
+        "high_five"
+      ],
+      "verbs_b": [
+        "walk",
+        "high_five"
+      ]
+    },
+    {
+      "kinds": [
+        "parallel_groups",
+        "verb_sequence"
+      ],
+      "record_id": "humanml3d:v1:005136:l000",
+      "verbs_a": [
+        "move",
+        "hold"
+      ],
+      "verbs_b": [
+        "move",
+        "outstretch"
+      ]
+    },
+    {
+      "kinds": [
+        "event_flags"
+      ],
+      "record_id": "humanml3d:v1:002784:l002",
+      "verbs_a": [
+        "move",
+        "point"
+      ],
+      "verbs_b": [
+        "move",
+        "point"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:000579:l002",
+      "verbs_a": [
+        "strike",
+        "strike"
+      ],
+      "verbs_b": [
+        "strike",
+        "strike"
+      ]
+    },
+    {
+      "kinds": [
+        "event_count",
+        "parallel_groups",
+        "record_flags",
+        "verb_sequence"
+      ],
+      "record_id": "humanml3d:v1:001922:l001",
+      "verbs_a": [
+        "walk",
+        "place",
+        "hold",
+        "keep"
+      ],
+      "verbs_b": [
+        "walk",
+        "place",
+        "extend"
+      ]
+    },
+    {
+      "kinds": [
+        "body_part_roles",
+        "event_flags",
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:002674:l001",
+      "verbs_a": [
+        "raise",
+        "raise",
+        "raise",
+        "touch"
+      ],
+      "verbs_b": [
+        "raise",
+        "raise",
+        "raise",
+        "touch"
+      ]
+    },
+    {
+      "kinds": [
+        "body_part_roles",
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:005875:l000",
+      "verbs_a": [
+        "move"
+      ],
+      "verbs_b": [
+        "move"
+      ]
+    },
+    {
+      "kinds": [
+        "event_count",
+        "record_flags",
+        "verb_sequence"
+      ],
+      "record_id": "humanml3d:v1:011468:l002",
+      "verbs_a": [
+        "walk",
+        "lead"
+      ],
+      "verbs_b": [
+        "walk",
+        "lead",
+        "scratch"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:007031:l002",
+      "verbs_a": [
+        "lean",
+        "kick",
+        "kick"
+      ],
+      "verbs_b": [
+        "lean",
+        "kick",
+        "kick"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:011690:l002",
+      "verbs_a": [
+        "stand",
+        "lift",
+        "lift"
+      ],
+      "verbs_b": [
+        "stand",
+        "lift",
+        "lift"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:009797:l001",
+      "verbs_a": [
+        "walk"
+      ],
+      "verbs_b": [
+        "walk"
+      ]
+    },
+    {
+      "kinds": [
+        "parallel_groups",
+        "verb_sequence"
+      ],
+      "record_id": "humanml3d:v1:011840:l000",
+      "verbs_a": [
+        "stand",
+        "hold",
+        "climb",
+        "turn",
+        "walk",
+        "stop",
+        "hold"
+      ],
+      "verbs_b": [
+        "stand",
+        "extend",
+        "climb",
+        "turn",
+        "walk",
+        "stop",
+        "hold"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:001622:l001",
+      "verbs_a": [
+        "move"
+      ],
+      "verbs_b": [
+        "move"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts",
+        "parallel_groups",
+        "record_flags",
+        "relation",
+        "relation_cue",
+        "trigger_text"
+      ],
+      "record_id": "humanml3d:v1:009975:l000",
+      "verbs_a": [
+        "stand",
+        "bring",
+        "turn",
+        "keep"
+      ],
+      "verbs_b": [
+        "stand",
+        "bring",
+        "turn",
+        "keep"
+      ]
+    }
+  ]
+}

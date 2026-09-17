@@ -1,0 +1,111 @@
+{
+  "counts": {
+    "aligned_events": 8,
+    "part_set_exact_events": 7,
+    "records": 10,
+    "relation_exact_events": 7,
+    "repeat_exact_events": 8,
+    "verb_exact_records": 4
+  },
+  "mask_aware_counts": {
+    "aligned_events": 5,
+    "part_eligible_events": 5,
+    "part_set_exact_events": 4,
+    "relation_eligible_events": 5,
+    "relation_exact_events": 5,
+    "repeat_eligible_events": 5,
+    "repeat_exact_events": 5,
+    "verb_eligible_records": 7,
+    "verb_exact_records": 3
+  },
+  "mask_policy": {
+    "part_flags": [
+      "ambiguous_active_parts",
+      "ambiguous_body_part"
+    ],
+    "relation_flags": [
+      "ambiguous_relation",
+      "complex_relation_scope"
+    ],
+    "verb_record_flags": [
+      "ambiguous_eventhood",
+      "ambiguous_lemma"
+    ]
+  },
+  "verb_mismatches": [
+    {
+      "gold_verbs": [
+        "warm_up"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:012665:l002"
+    },
+    {
+      "gold_verbs": [
+        "roll",
+        "box",
+        "lift",
+        "push"
+      ],
+      "predicted_verbs": [
+        "roll",
+        "box",
+        "lift",
+        "celebrate",
+        "push"
+      ],
+      "record_id": "humanml3d:v1:013075:l001"
+    },
+    {
+      "gold_verbs": [
+        "jog",
+        "turn",
+        "jog",
+        "jog"
+      ],
+      "predicted_verbs": [
+        "jog",
+        "run",
+        "turn",
+        "jog",
+        "jog"
+      ],
+      "record_id": "humanml3d:v1:003286:l000"
+    },
+    {
+      "gold_verbs": [
+        "move",
+        "extend"
+      ],
+      "predicted_verbs": [
+        "preform",
+        "jumping_jack",
+        "move",
+        "extend",
+        "move"
+      ],
+      "record_id": "humanml3d:v1:001299:l002"
+    },
+    {
+      "gold_verbs": [
+        "run"
+      ],
+      "predicted_verbs": [
+        "run",
+        "perform"
+      ],
+      "record_id": "humanml3d:v1:005610:l000"
+    },
+    {
+      "gold_verbs": [
+        "double_over",
+        "laugh",
+        "gesture"
+      ],
+      "predicted_verbs": [
+        "laugh"
+      ],
+      "record_id": "humanml3d:v1:008430:l001"
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "counts": {
+    "active_parts_exact_events": 43,
+    "aligned_events": 46,
+    "body_parts_exact_events": 41,
+    "event_count_exact_records": 19,
+    "fully_exact_records": 8,
+    "local_text_exact_events": 45,
+    "records": 20,
+    "relation_cue_exact_events": 46,
+    "relation_exact_events": 43,
+    "repeat_exact_events": 41,
+    "trigger_exact_events": 46,
+    "verb_sequence_exact_records": 19
+  },
+  "disagreement_records": [
+    {
+      "kinds": [
+        "relation"
+      ],
+      "record_id": "humanml3d:v1:000331:l000",
+      "verbs_a": [
+        "walk",
+        "stumble",
+        "lean",
+        "walk"
+      ],
+      "verbs_b": [
+        "walk",
+        "stumble",
+        "lean",
+        "walk"
+      ]
+    },
+    {
+      "kinds": [
+        "active_parts",
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:008098:l001",
+      "verbs_a": [
+        "stand",
+        "step",
+        "stop"
+      ],
+      "verbs_b": [
+        "stand",
+        "step",
+        "stop"
+      ]
+    },
+    {
+      "kinds": [
+        "event_count",
+        "record_flags",
+        "verb_sequence"
+      ],
+      "record_id": "humanml3d:v1:007960:l000",
+      "verbs_a": [
+        "run",
+        "stop"
+      ],
+      "verbs_b": [
+        "run",
+        "stop",
+        "stand"
+      ]
+    },
+    {
+      "kinds": [
+        "record_flags",
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:011011:l002",
+      "verbs_a": [
+        "race"
+      ],
+      "verbs_b": [
+        "race"
+      ]
+    },
+    {
+      "kinds": [
+        "explicit_body_parts"
+      ],
+      "record_id": "humanml3d:v1:005963:l001",
+      "verbs_a": [
+        "bring",
+        "bend"
+      ],
+      "verbs_b": [
+        "bring",
+        "bend"
+      ]
+    },
+    {
+      "kinds": [
+        "active_parts",
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:008429:l002",
+      "verbs_a": [
+        "step",
+        "turn"
+      ],
+      "verbs_b": [
+        "step",
+        "turn"
+      ]
+    },
+    {
+      "kinds": [
+        "event_flags",
+        "explicit_body_parts",
+        "record_flags"
+      ],
+      "record_id": "humanml3d:v1:012355:l002",
+      "verbs_a": [
+        "take",
+        "put"
+      ],
+      "verbs_b": [
+        "take",
+        "put"
+      ]
+    },
+    {
+      "kinds": [
+        "relation"
+      ],
+      "record_id": "humanml3d:v1:004630:l002",
+      "verbs_a": [
+        "walk",
+        "approach",
+        "put",
+        "lean"
+      ],
+      "verbs_b": [
+        "walk",
+        "approach",
+        "put",
+        "lean"
+      ]
+    },
+    {
+      "kinds": [
+        "event_flags",
+        "explicit_body_parts",
+        "local_text",
+        "record_flags",
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:014498:l001",
+      "verbs_a": [
+        "stretch"
+      ],
+      "verbs_b": [
+        "stretch"
+      ]
+    },
+    {
+      "kinds": [
+        "event_flags",
+        "record_flags"
+      ],
+      "record_id": "humanml3d:v1:014030:l000",
+      "verbs_a": [
+        "jump",
+        "flip",
+        "twist",
+        "land"
+      ],
+      "verbs_b": [
+        "jump",
+        "flip",
+        "twist",
+        "land"
+      ]
+    },
+    {
+      "kinds": [
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:002253:l001",
+      "verbs_a": [
+        "step",
+        "turn",
+        "walk"
+      ],
+      "verbs_b": [
+        "step",
+        "turn",
+        "walk"
+      ]
+    },
+    {
+      "kinds": [
+        "active_parts",
+        "event_flags",
+        "record_flags"
+      ],
+      "record_id": "humanml3d:v1:000449:l001",
+      "verbs_a": [
+        "move",
+        "keep",
+        "increase",
+        "jump",
+        "stop"
+      ],
+      "verbs_b": [
+        "move",
+        "keep",
+        "increase",
+        "jump",
+        "stop"
+      ]
+    }
+  ]
+}

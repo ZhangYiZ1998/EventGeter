@@ -1,0 +1,18 @@
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Reproducible full-corpus intermediate candidates. Their manifests and audit
+# reports remain tracked; regenerate the JSONL files from the frozen parser.
+artifacts/humanml3d_text_events_v1/candidates/*.events.jsonl
+
+# Local editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
+
+# Temporary outputs
+*.tmp
+*.log

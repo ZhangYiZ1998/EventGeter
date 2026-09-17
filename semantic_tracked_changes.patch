@@ -1,0 +1,3080 @@
+diff --git a/common/data_utils/common/part_assign.py b/common/data_utils/common/part_assign.py
+index 0c91f51..92e1081 100644
+--- a/common/data_utils/common/part_assign.py
++++ b/common/data_utils/common/part_assign.py
+@@ -213,7 +213,7 @@ verb2parts = {
+     'extend':     [0,1,0,0,0],
+     'shake':      [0,1,0,0,0],
+ 
+-    'move':       [0,1,0,0,1],
++    'move':       [0,0,0,0,1],
+     'sit':        [1,0,1,0,0],
+     'turn':       [0,0,0,1,0],
+     'raise':      [0,1,0,0,0],
+@@ -225,7 +225,7 @@ verb2parts = {
+     'jump':       [0,0,1,1,1],
+     'catch':      [0,1,0,0,0],
+     'rest':       [1,0,0,1,0],
+-    'lean':       [1,0,0,1,0],
++    'lean':       [1,0,0,0,0],
+     'bend':       [1,0,0,0,0],
+     'rotate':     [0,0,0,1,0],
+ 
+@@ -252,10 +252,10 @@ verb2parts = {
+     'drink':      [0,1,0,0,0],
+     'cross':      [0,1,0,0,0],
+     'step':       [0,0,1,0,0],
+-    'run':        [1,0,1,0,1],
++    'run':        [0,0,1,0,1],
+     'jog':        [0,0,1,0,1],
+     'proceed':    [0,0,0,0,1],
+-    'kick':       [1,0,1,0,0],
++    'kick':       [0,0,1,0,0],
+     'crouch':     [1,0,1,0,0],
+     'hop':        [0,0,1,0,0],
+     'clockwise':  [0,0,0,1,0],
+@@ -269,7 +269,7 @@ verb2parts = {
+     'hit':        [0,1,0,0,0],
+     'throw':      [0,1,0,0,0],
+     'tilt':       [1,0,0,0,0],
+-    'kneel':      [0,0,1,0,0],
++    'kneel':      [1,0,1,0,0],
+     'grab':       [0,1,0,0,0],
+     'touch':      [0,1,0,0,0],
+     'bounce':     [0,1,0,0,0],
+@@ -308,7 +308,7 @@ verb2parts = {
+     'clasp':       [0,1,0,0,0],
+     'tap':         [0,1,0,0,0],
+     'shoot':       [0,1,0,0,0],
+-    'pump':        [1,1,0,0,0],   # pump arms
++    'pump':        [0,1,0,0,0],   # pump arms
+     'follow':      [0,0,0,0,1],
+ 
+     'flex':        [0,1,0,0,0],
+@@ -355,7 +355,7 @@ verb2parts = {
+     'recover':     [1,0,1,0,0],
+ 
+     'trip':        [0,0,1,0,0],
+-    'lunge':       [1,0,1,0,0],
++    'lunge':       [0,0,1,0,1],
+     'brush':       [0,1,0,0,0],
+     'duck':        [1,0,0,0,0],
+     'sprint':      [0,0,1,0,1],
+diff --git a/common/event_processing/active_parts.py b/common/event_processing/active_parts.py
+index 7c09a6c..a15f53b 100644
+--- a/common/event_processing/active_parts.py
++++ b/common/event_processing/active_parts.py
+@@ -9,6 +9,7 @@ inference share one explicit conversion boundary.
+ from __future__ import annotations
+ 
+ import os
++import re
+ from typing import Any, Dict, Iterable, List, Sequence
+ 
+ import torch
+@@ -202,6 +203,10 @@ def _normalized_text(values: Iterable[Any]) -> str:
+     parts: List[str] = []
+     for value in values:
+         text = str(value or "").strip().lower()
++        # ``hand rail(s)`` names an external support object, not hand anatomy.
++        # The event's verb/explicit slots still activate hands when the caption
++        # asserts an actual gripping or holding action.
++        text = re.sub(r"\bhands?\s+rails?\b", " ", text)
+         if text:
+             parts.append(text)
+     return " " + " | ".join(parts) + " "
+@@ -234,7 +239,14 @@ def _collect_explicit_part_slot_texts(event: Dict[str, Any]) -> List[str]:
+         vals = slots.get(key, []) or []
+         if not isinstance(vals, (list, tuple)):
+             vals = [vals]
+-        texts.extend(str(x) for x in vals if x not in (None, ""))
++        target = str(slots.get("target", "") or "").strip().lower()
++        has_target_relation = bool(slots.get("target_relation"))
++        texts.extend(
++            str(x)
++            for x in vals
++            if x not in (None, "")
++            and not (has_target_relation and str(x).strip().lower() == target)
++        )
+     return texts
+ 
+ 
+@@ -320,10 +332,12 @@ def event_to_active_parts_mask4(event: Dict[str, Any], fallback_to_verb: bool =
+     ev = dict(event or {})
+     slots = dict(ev.get("slots", {}) or {})
+     side = str(slots.get("side", "") or "").strip().lower()
++    target_side = str(slots.get("target_side", "") or "").strip().lower()
++    hint_side = "" if target_side in {"left", "right"} else side
+ 
+     parts_hint = ev.get("parts_hint", []) or []
+     if isinstance(parts_hint, (list, tuple)) and len(parts_hint) > 0:
+-        hint_mask4 = _apply_side_hint_mask4(_parts_hint_to_mask4(parts_hint), side=side)
++        hint_mask4 = _apply_side_hint_mask4(_parts_hint_to_mask4(parts_hint), side=hint_side)
+     else:
+         hint_mask4 = [False, False, False, False]
+ 
+@@ -336,10 +350,21 @@ def event_to_active_parts_mask4(event: Dict[str, Any], fallback_to_verb: bool =
+     # "raise ... back to their side" being mistaken for the torso body-part "back".
+     if any(explicit_slot_mask4):
+         merged = _merge_hint_with_phrase_mask4(hint_mask4, explicit_slot_mask4)
+-        merged = _apply_side_hint_mask4(merged, side=side)
++        merged = _apply_side_hint_mask4(merged, side=hint_side)
+         if any(merged):
+             return merged
+ 
++    if any(hint_mask4) and (
++        (
++            slots.get("target_relation")
++            and slots.get("target") in set(slots.get("body_parts", []) or [])
++        )
++        or slots.get("direction") == "backward"
++    ):
++        # Target anatomy and the directional word ``back`` are not effectors.
++        # The parser's role-aware hint already captures the active system.
++        return hint_mask4
++
+     free_texts = _collect_free_texts(ev)
+     phrase_mask7 = _match_phrase_part7(free_texts, side=side)
+     phrase_mask4 = part7_to_active_parts_mask4(phrase_mask7)
+diff --git a/common/event_processing/data/motion_event_parser.py b/common/event_processing/data/motion_event_parser.py
+index 57353ba..209f717 100644
+--- a/common/event_processing/data/motion_event_parser.py
++++ b/common/event_processing/data/motion_event_parser.py
+@@ -3,7 +3,8 @@
+ Event and span positions are zero-based token indices over the normalized lemma
+ sequence, not character offsets or motion frames. Global ``local_start`` and
+ ``local_end`` endpoints are inclusive; trigger-local endpoints are inclusive offsets
+-within ``local_text``. Verb detection is grounded in the shared ``verb2parts`` map.
++within ``local_text``. Default verb detection uses the shared ``verb2parts`` map;
++callers can opt into POS-supported open-vocabulary discovery.
+ """
+ 
+ from __future__ import annotations
+@@ -87,6 +88,7 @@ AUX_WORDS = {
+ }
+ 
+ COUNT_WORDS = {
++    "bunch",
+     "one",
+     "two",
+     "three",
+@@ -119,11 +121,13 @@ COUNT_WORDS = {
+ 
+ RELATION_PRECEDENCE = [
+     ("while", "parallel"),
++    ("whilst", "parallel"),
+     ("simultaneously", "parallel"),
+-    ("before", "before"),
+-    ("after", "after"),
++    # Events are emitted in textual trigger order.  In the infix form "A before
++    # B", the current event B is after A; "A after B" is the inverse.
++    ("before", "after"),
++    ("after", "before"),
+     ("then", "then"),
+-    ("and", "seq"),
+ ]
+ 
+ BOUNDARY_TOKENS = {r for r, _ in RELATION_PRECEDENCE} | {
+@@ -131,8 +135,8 @@ BOUNDARY_TOKENS = {r for r, _ in RELATION_PRECEDENCE} | {
+     ";",
+ }
+ 
+-EXPLICIT_RELATION_TOKENS = {token for token, _ in RELATION_PRECEDENCE}
+-RIGHT_CUT_RELATION_TOKENS = {"then", "while", "before", "after"}
++EXPLICIT_RELATION_TOKENS = {token for token, _ in RELATION_PRECEDENCE} | {"and"}
++RIGHT_CUT_RELATION_TOKENS = {"then", "while", "whilst", "before", "after"}
+ 
+ SIDE_WORDS = {"left", "right", "both"}
+ MANNER_WORDS = {
+@@ -175,9 +179,12 @@ BODY_PART_CANONICAL = {
+     "hands": "hand",
+     "elbow": "elbow",
+     "elbows": "elbow",
++    "forearm": "forearm",
++    "forearms": "forearm",
+     "hip": "hip",
+     "hips": "hip",
+     "waist": "waist",
++    "torso": "torso",
+     "body": "body",
+     "leg": "leg",
+     "legs": "leg",
+@@ -212,6 +219,45 @@ ACTION_PHRASE_ALIASES = {
+     ("full-body", "jump"): ("jump", {"style": "fullbody"}),
+ }
+ 
++OPEN_VOCAB_ACTION_PHRASES = {
++    ("get", "up"): ("get_up", {}),
++    ("jump", "jack"): ("jumping_jack", {}),
++    ("jump", "jacks"): ("jumping_jack", {}),
++    ("pick", "up"): ("pick_up", {}),
++    ("put", "away"): ("put_away", {}),
++    ("stand", "up"): ("stand_up", {}),
++    ("throw", "punch"): ("punch", {}),
++}
++
++# ``take`` frequently realizes an action noun rather than an independent
++# manipulation event.  Entries map the noun to the semantic event lemma.
++OPEN_VOCAB_TAKE_ACTION_NOUNS = {
++    "bow": "bow",
++    "hop": "hop",
++    "jump": "jump",
++    "leap": "leap",
++    "seat": "sit",
++    "step": "step",
++}
++
++OPEN_VOCAB_PART_PRIORS = {
++    "comb": ["lhand", "rhand"],
++    "curtsey": ["spine", "lower"],
++    "do": ["lhand", "rhand"],
++    "get_up": ["spine", "lower"],
++    "give": ["lhand", "rhand"],
++    "jumping_jack": ["lhand", "rhand", "lower"],
++    "pick_up": ["lhand", "rhand"],
++    "position": ["lhand", "rhand"],
++    "put_away": ["lhand", "rhand"],
++    "t-pose": ["spine", "lhand", "rhand", "lower"],
++    "spring": ["spine", "lower"],
++    "set": ["lhand", "rhand"],
++    "stand_up": ["spine", "lower"],
++    "support": ["lhand", "rhand"],
++    "unravel": ["lhand", "rhand"],
++}
++
+ AMBIGUOUS_NOUNLIKE_TRIGGERS = {
+     "hand",
+     "leg",
+@@ -225,10 +271,29 @@ AMBIGUOUS_NOUNLIKE_TRIGGERS = {
+     "counterclockwise",
+     "walk",
+     "pose",
++    "bow",
++    "open",
+     "balance",
++    "ride",
++    "cup",
++    "sit",
++    "squat",
++    "lower",
+     "speed",
+     "steady",
+     "wind",
++    "watch",
++}
++
++NON_PHYSICAL_OPEN_VOCAB_VERBS = {
++    "believe",
++    "describe",
++    "know",
++    "mean",
++    "need",
++    "say",
++    "think",
++    "want",
+ }
+ 
+ ALWAYS_SKIP_NOUNLIKE_TRIGGERS = {
+@@ -246,24 +311,57 @@ ALWAYS_SKIP_NOUNLIKE_TRIGGERS = {
+     "palm",
+     "shape",
+     "speed",
+-    "steady",
+     "stuff",
+     "toe",
+     "wind",
+ }
+ 
++NUMBER_WORD_TO_INT = {
++    "one": 1,
++    "two": 2,
++    "three": 3,
++    "four": 4,
++    "five": 5,
++    "six": 6,
++    "seven": 7,
++    "eight": 8,
++    "nine": 9,
++    "ten": 10,
++    "once": 1,
++    "twice": 2,
++    "thrice": 3,
++}
++
+ _IRREGULAR_VERB_FORMS = {
++    "began": "begin",
++    "beginning": "begin",
+     "bent": "bend",
++    "brought": "bring",
+     "came": "come",
+     "coming": "come",
++    "did": "do",
++    "does": "do",
++    "doing": "do",
++    "elevating": "elevate",
++    "gave": "give",
++    "giving": "give",
++    "getting": "get",
++    "got": "get",
+     "held": "hold",
++    "had": "have",
++    "has": "have",
+     "holding": "hold",
++    "making": "make",
+     "ran": "run",
+     "running": "run",
+     "sat": "sit",
++    "seated": "sit",
+     "sitting": "sit",
+     "stood": "stand",
+     "standing": "stand",
++    # Exact corpus typos are safer than unrestricted edit-distance repair.
++    "standind": "stand",
++    "gestruring": "gesture",
+     "swung": "swing",
+     "swinging": "swing",
+     "shook": "shake",
+@@ -281,6 +379,73 @@ _IRREGULAR_VERB_FORMS = {
+     "bending": "bend",
+ }
+ 
++OPEN_VOCAB_NON_EVENTS = {
++    "across",
++    "backward",
++    "backwards",
++    "downward",
++    "downwards",
++    "forward",
++    "forwards",
++    "left",
++    "right",
++    "rightward",
++    "rightwards",
++    "side",
++    "sideways",
++    "sometime",
++    "sometimes",
++    "together",
++    "toward",
++    "towards",
++    "upward",
++    "upwards",
++}
++
++# A single adjective may refine a counted step without changing the fact that
++# the numeral counts the step unit (for example, ``one diagonal step``).
++STEP_UNIT_MODIFIERS = {
++    "backward",
++    "diagonal",
++    "forward",
++    "hesitant",
++    "large",
++    "lateral",
++    "short",
++    "sideways",
++    "small",
++}
++
++# These are already base verbs even though their spelling ends in a productive
++# inflectional suffix.  Protecting the lexical base prevents rules such as
++# ``spring -> spr`` when upstream lemma/POS annotations are inconsistent.
++OPEN_VOCAB_SUFFIX_BASE_FORMS = {
++    "bring",
++    "cling",
++    "fling",
++    "sing",
++    "spring",
++    "sting",
++    "swing",
++}
++
++# Open-vocabulary lemmatization cannot consult a closed action inventory, so a
++# small morphology lexicon preserves common silent-e bases that are otherwise
++# truncated by the productive ``-ing`` rule (for example, dangle -> dangling).
++OPEN_VOCAB_SILENT_E_BASE_FORMS = {
++    "dangle",
++    "practice",
++    "separate",
++}
++
++NON_ACTION_ING_PRONOUNS = {
++    "anything",
++    "everything",
++    "nothing",
++    "something",
++    "thing",
++}
++
+ 
+ def _normalize_surface_token(tok: str) -> str:
+     return re.sub(r"[^a-z0-9\-']", "", tok.lower()).strip()
+@@ -308,6 +473,11 @@ def _heuristic_verb_lemma(tok: str) -> str:
+     tok = _normalize_surface_token(tok)
+     if not tok:
+         return tok
++    collapsed = re.sub(r"(.)\1{2,}", r"\1\1", tok)
++    if collapsed != tok:
++        collapsed_lemma = _heuristic_verb_lemma(collapsed)
++        if collapsed_lemma in verb2parts:
++            return collapsed_lemma
+     if tok in verb2parts:
+         return tok
+     if tok in _IRREGULAR_VERB_FORMS:
+@@ -343,6 +513,44 @@ def _heuristic_verb_lemma(tok: str) -> str:
+     return tok
+ 
+ 
++def _open_vocab_verb_lemma(tok: str) -> str:
++    """Return a conservative base form without requiring a parts-map entry."""
++
++    tok = _normalize_surface_token(tok)
++    if not tok:
++        return tok
++    tok = re.sub(r"(.)\1{2,}", r"\1\1", tok)
++    if tok in _IRREGULAR_VERB_FORMS:
++        return _IRREGULAR_VERB_FORMS[tok]
++    if tok in OPEN_VOCAB_SUFFIX_BASE_FORMS:
++        return tok
++    if tok.endswith("ing") and len(tok) > 4:
++        stem = tok[:-3]
++        if len(stem) >= 2 and stem[-1] == stem[-2]:
++            stem = stem[:-1]
++        silent_e = stem + "e"
++        if silent_e in OPEN_VOCAB_SILENT_E_BASE_FORMS:
++            return silent_e
++        return stem
++    if tok.endswith("ied") and len(tok) > 4:
++        return tok[:-3] + "y"
++    if tok.endswith("ed") and len(tok) > 3:
++        stem = tok[:-2]
++        if len(stem) >= 2 and stem[-1] == stem[-2]:
++            stem = stem[:-1]
++        silent_e = stem + "e"
++        if silent_e in OPEN_VOCAB_SILENT_E_BASE_FORMS:
++            return silent_e
++        return stem
++    if tok.endswith("ies") and len(tok) > 3:
++        return tok[:-3] + "y"
++    if tok.endswith(("ches", "oes", "ses", "shes", "xes", "zes")) and len(tok) > 4:
++        return tok[:-2]
++    if tok.endswith("s") and len(tok) > 2:
++        return tok[:-1]
++    return tok
++
++
+ def _free_text_nlp_preprocess(caption: str) -> Tuple[List[str], List[str], List[str]]:
+     """Create aligned lemma, POS, and surface tokens for caption-only input.
+ 
+@@ -391,7 +599,9 @@ def _free_text_nlp_preprocess(caption: str) -> Tuple[List[str], List[str], List[
+                 except Exception:
+                     lemma = norm_tok
+             if not lemma or lemma not in verb2parts:
+-                lemma = _heuristic_verb_lemma(norm_tok)
++                mapped_lemma = _heuristic_verb_lemma(norm_tok)
++                if mapped_lemma in verb2parts:
++                    lemma = mapped_lemma
+             if not lemma:
+                 lemma = norm_tok
+         if not pos and lemma in verb2parts and lemma != norm_tok:
+@@ -412,7 +622,7 @@ def _canonical_parts_from_verb(verb: str) -> List[str]:
+ 
+     mask5 = verb2parts.get(verb)
+     if mask5 is None:
+-        return []
++        return list(OPEN_VOCAB_PART_PRIORS.get(verb, []))
+     out: List[str] = []
+     if len(mask5) >= 1 and bool(mask5[0]):
+         out.append("spine")
+@@ -488,7 +698,13 @@ class TriggerCandidate:
+             self.trigger_span_end = int(self.trigger_idx)
+ 
+ 
+-def parse_text_line(raw_line: str, *, file_id: Optional[str] = None, line_idx: Optional[int] = None) -> ParsedTextLine:
++def parse_text_line(
++    raw_line: str,
++    *,
++    file_id: Optional[str] = None,
++    line_idx: Optional[int] = None,
++    use_caption_nlp: bool = False,
++) -> ParsedTextLine:
+     """Parse one HumanML3D text line into caption and aligned token fields.
+ 
+     Args:
+@@ -496,6 +712,9 @@ def parse_text_line(raw_line: str, *, file_id: Optional[str] = None, line_idx: O
+             are allowed; caption-only input is tokenized and lemmatized locally.
+         file_id: Optional source identifier retained as provenance.
+         line_idx: Optional zero-based source-line index retained as provenance.
++        use_caption_nlp: Ignore provided lemma/POS tags and reprocess the caption
++            with the locally available NLP backend. Callers should pin the NLP
++            package and resources when enabling this option.
+ 
+     Returns:
+         A ``ParsedTextLine``. Malformed or empty time tags become ``None`` rather
+@@ -518,7 +737,7 @@ def parse_text_line(raw_line: str, *, file_id: Optional[str] = None, line_idx: O
+         else:
+             lemma_tokens.append(_normalize_surface_token(tok))
+             pos_tags.append("")
+-    if not lemma_tokens and caption:
++    if caption and (use_caption_nlp or not lemma_tokens):
+         lemma_tokens, pos_tags, tagged_tokens = _free_text_nlp_preprocess(caption)
+ 
+     def _parse_tag(idx: int) -> Optional[float]:
+@@ -557,10 +776,106 @@ def _verb_allowed(verb: str, allowed_verbs: Optional[Set[str]]) -> bool:
+     return allowed_verbs is None or str(verb) in allowed_verbs
+ 
+ 
++def _carrier_effector_slots(tokens: Sequence[str], trigger_idx: int) -> Dict[str, Any]:
++    """Recover an effector from a nearby ``use <body part> to`` carrier.
++
++    The carrier is not an event, but its anatomy is an argument of the concrete
++    predicate: ``uses the right hand to tap`` should assign the tap to the right
++    hand even though the parser's conservative local span starts at ``tap``.
++    """
++
++    for carrier_idx in range(trigger_idx - 1, max(-1, trigger_idx - 9), -1):
++        carrier = _open_vocab_verb_lemma(tokens[carrier_idx])
++        if carrier != "use":
++            continue
++        between = list(tokens[carrier_idx + 1 : trigger_idx])
++        if "to" not in between:
++            continue
++        for body_idx, token in enumerate(between):
++            canonical = BODY_PART_CANONICAL.get(token)
++            if canonical is None:
++                continue
++            side = None
++            if body_idx > 0 and between[body_idx - 1] in {"left", "right", "both"}:
++                side = between[body_idx - 1]
++            if canonical in {"hand", "arm", "elbow", "wrist"}:
++                slots: Dict[str, Any] = {"effector": "hands"}
++            elif canonical in {"leg", "knee", "foot", "ankle"}:
++                slots = {"effector": "lower"}
++            else:
++                continue
++            if side is not None:
++                slots["side"] = side
++            return slots
++        return {}
++    return {}
++
++
++def _body_subject_slots(tokens: Sequence[str], trigger_idx: int) -> Dict[str, Any]:
++    """Recover an adjacent anatomy subject, allowing one intervening auxiliary."""
++
++    body_idx = trigger_idx - 1
++    if body_idx >= 0 and tokens[body_idx] in AUX_WORDS:
++        body_idx -= 1
++    if body_idx < 0 or tokens[body_idx] not in BODY_PART_CANONICAL:
++        return {}
++    if body_idx >= 2 and tokens[body_idx - 2] in {
++        "above",
++        "behind",
++        "below",
++        "near",
++        "on",
++        "over",
++        "to",
++        "toward",
++        "towards",
++        "under",
++    }:
++        # ``above their head, is moving it`` makes head a spatial reference,
++        # not the subject separated from moving by the auxiliary.
++        return {}
++
++    body_part = BODY_PART_CANONICAL[tokens[body_idx]]
++    slots: Dict[str, Any] = {
++        "body_parts": [body_part],
++        "body_part_subject": True,
++    }
++    if body_part in {"body", "chest", "hip", "torso", "waist"}:
++        slots["effector"] = "spine"
++    elif body_part in {"arm", "elbow", "forearm", "hand"}:
++        slots["effector"] = "arms"
++    elif body_part in {"ankle", "foot", "knee", "leg"}:
++        slots["effector"] = "lower"
++
++    side = None
++    if body_idx >= 1 and tokens[body_idx - 1] in {"left", "right", "both"}:
++        side = tokens[body_idx - 1]
++    elif (
++        body_idx >= 2
++        and tokens[body_idx - 2] in {"left", "right", "both"}
++        and tokens[body_idx - 1] in {"her", "his", "its", "my", "our", "their", "your"}
++    ):
++        side = tokens[body_idx - 2]
++    elif (
++        body_idx >= 3
++        and tokens[body_idx - 1] == "and"
++        and tokens[body_idx - 2] in BODY_PART_CANONICAL
++        and tokens[body_idx - 3] in {"left", "right", "both"}
++    ):
++        # Coordinated anatomy can share its explicit side:
++        # ``the right hand and arm pointing``.
++        side = tokens[body_idx - 3]
++    if side is not None:
++        slots["side"] = side
++    return slots
++
++
+ def _detect_trigger_candidates(
+     tokens: Sequence[str],
+     pos_tags: Optional[Sequence[str]] = None,
++    surface_tokens: Optional[Sequence[str]] = None,
+     allowed_verbs: Optional[Iterable[str]] = None,
++    open_vocab: bool = False,
+ ) -> List[TriggerCandidate]:
+     """Detect ordered canonical motion-verb triggers in normalized tokens.
+ 
+@@ -577,10 +892,328 @@ def _detect_trigger_candidates(
+     for i in range(n):
+         if i in alias_consumed_trigger_positions:
+             continue
++        surface_i = (
++            _normalize_surface_token(surface_tokens[i])
++            if surface_tokens is not None and i < len(surface_tokens)
++            else tokens[i]
++        )
++        head_lemma = _open_vocab_verb_lemma(tokens[i])
++        if open_vocab and head_lemma in {
++            "assume",
++            "do",
++            "end",
++            "finish",
++            "perform",
++            "strike",
++        }:
++            # Named poses are predicates only when a carrier/result frame asserts
++            # them.  ``stand in a T-pose`` remains one stand event whose parts are
++            # refined later, while ``do/end in a T-pose`` gets its own state.
++            pose_idx = next(
++                (
++                    j
++                    for j in range(i + 1, min(n, i + 7))
++                    if tokens[j] in {"t-pose", "tpose"}
++                    or (j > i + 1 and tokens[j - 1 : j + 1] == ["t", "pose"])
++                ),
++                None,
++            )
++            if pose_idx is not None:
++                canonical = "t-pose" if head_lemma in {"end", "finish"} else "pose"
++                if _verb_allowed(canonical, allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=pose_idx,
++                            canonical_verb=canonical,
++                            extra_slots={
++                                "named_t_pose": True,
++                                "purpose_pose": head_lemma not in {"end", "finish"},
++                            },
++                            trigger_span_start=i,
++                            trigger_span_end=pose_idx,
++                        )
++                    )
++                alias_consumed_trigger_positions.update(range(i + 1, pose_idx + 1))
++                continue
++        if open_vocab and head_lemma in {"do", "make", "perform"}:
++            compound_turn_idx = next(
++                (
++                    j
++                    for j in range(i + 1, min(n, i + 6))
++                    if tokens[j].endswith("-turn")
++                ),
++                None,
++            )
++            if compound_turn_idx is not None:
++                if _verb_allowed("turn", allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=compound_turn_idx,
++                            canonical_verb="turn",
++                            trigger_span_start=i,
++                            trigger_span_end=compound_turn_idx,
++                        )
++                    )
++                alias_consumed_trigger_positions.update(range(i + 1, compound_turn_idx + 1))
++                continue
++        if open_vocab and head_lemma == "make":
++            # A visible ``make a [modifier] circle`` construction realizes the
++            # semantic circle action when a with/use phrase supplies an active
++            # arm or hand. Passive locations such as hands in pockets do not.
++            circle_idx = next(
++                (
++                    j
++                    for j in range(i + 1, min(n, i + 6))
++                    if tokens[j] == "circle"
++                    and not any(
++                        token in EXPLICIT_RELATION_TOKENS
++                        for token in tokens[i + 1 : j]
++                    )
++                ),
++                None,
++            )
++            if circle_idx is not None:
++                active_body_idx = next(
++                    (
++                        j
++                        for j in range(circle_idx + 1, min(n, circle_idx + 10))
++                        if tokens[j] in {"arm", "arms", "hand", "hands"}
++                        and any(
++                            token in {"use", "using", "with"}
++                            for token in tokens[circle_idx + 1 : j]
++                        )
++                        and (
++                            j + 1 >= n
++                            or tokens[j + 1] not in {"at", "by", "in", "inside", "on"}
++                        )
++                        and not any(
++                            _is_verb_pos(pos_tags[k] if pos_tags is not None else None)
++                            or (
++                                surface_tokens is not None
++                                and k < len(surface_tokens)
++                                and _normalize_surface_token(surface_tokens[k]).endswith(("ing", "ed"))
++                            )
++                            for k in range(circle_idx + 1, j)
++                        )
++                        and not (
++                            j + 1 < n
++                            and surface_tokens is not None
++                            and j + 1 < len(surface_tokens)
++                            and _normalize_surface_token(surface_tokens[j + 1]).endswith(("ing", "ed"))
++                            and _open_vocab_verb_lemma(tokens[j + 1]) not in {"end", "finish"}
++                        )
++                    ),
++                    None,
++                )
++                if active_body_idx is not None:
++                    extra: Dict[str, Any] = {
++                        "effector": "arms",
++                        "body_parts": [BODY_PART_CANONICAL[tokens[active_body_idx]]],
++                    }
++                    if active_body_idx > 0 and tokens[active_body_idx - 1] in {
++                        "left",
++                        "right",
++                        "both",
++                    }:
++                        extra["side"] = tokens[active_body_idx - 1]
++                    if _verb_allowed("circle", allowed_set):
++                        out.append(
++                            TriggerCandidate(
++                                trigger_idx=circle_idx,
++                                canonical_verb="circle",
++                                extra_slots=extra,
++                                trigger_span_start=i,
++                                trigger_span_end=circle_idx,
++                            )
++                        )
++                    alias_consumed_trigger_positions.update(range(i + 1, circle_idx + 1))
++                    continue
++        if open_vocab and head_lemma == "have":
++            # ``have/has/had a seat`` is the sitting idiom, not a seat event.
++            if (
++                i + 2 < n
++                and tokens[i + 1] in {"a", "an"}
++                and tokens[i + 2] == "seat"
++            ):
++                if (
++                    i + 3 < n
++                    and tokens[i + 3] in {"belt", "cover", "cushion"}
++                    and not _is_verb_pos(
++                        pos_tags[i + 3] if pos_tags is not None and i + 3 < len(pos_tags) else None
++                    )
++                ):
++                    alias_consumed_trigger_positions.update({i + 1, i + 2, i + 3})
++                    continue
++                if _verb_allowed("sit", allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=i + 2,
++                            canonical_verb="sit",
++                            trigger_span_start=i,
++                            trigger_span_end=i + 2,
++                        )
++                    )
++                alias_consumed_trigger_positions.update({i + 1, i + 2})
++                continue
++        if (
++            open_vocab
++            and surface_i == "followed"
++            and i + 2 < n
++            and tokens[i + 1] == "by"
++            and out
++        ):
++            body_idx = next(
++                (
++                    j
++                    for j in range(i + 2, min(n, i + 6))
++                    if tokens[j] in BODY_PART_CANONICAL
++                ),
++                None,
++            )
++            if body_idx is not None and not any(
++                token in EXPLICIT_RELATION_TOKENS
++                for token in tokens[i + 2 : body_idx]
++            ):
++                source = out[-1]
++                if _verb_allowed(source.canonical_verb, allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=i,
++                            canonical_verb=source.canonical_verb,
++                            extra_slots={"elliptical_followed_by": True},
++                            trigger_span_start=i,
++                            trigger_span_end=body_idx,
++                        )
++                    )
++                alias_consumed_trigger_positions.update(range(i + 1, body_idx + 1))
++                continue
++        if open_vocab and _open_vocab_verb_lemma(tokens[i]) == "take":
++            # Collapse light-verb action nouns such as ``take a seat`` and
++            # ``take two more steps``.  A relation/preposition before the noun
++            # makes it a different construction and stops the short scan.
++            matched_action_noun = False
++            for noun_idx in range(i + 1, min(n, i + 6)):
++                if tokens[noun_idx] in EXPLICIT_RELATION_TOKENS | {
++                    "after",
++                    "before",
++                    "of",
++                    "to",
++                    "while",
++                    "whilst",
++                    "with",
++                }:
++                    break
++                noun = _open_vocab_verb_lemma(tokens[noun_idx])
++                canonical = OPEN_VOCAB_TAKE_ACTION_NOUNS.get(noun)
++                if canonical is None:
++                    continue
++                if noun == "jump" and noun_idx + 1 < n and tokens[noun_idx + 1] == "rope":
++                    # ``take a jump rope`` manipulates an object; the later
++                    # ``jump(ing) rope`` predicate, if any, is detected itself.
++                    break
++                if _verb_allowed(canonical, allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=noun_idx,
++                            canonical_verb=canonical,
++                            trigger_span_start=i,
++                            trigger_span_end=noun_idx,
++                        )
++                    )
++                alias_consumed_trigger_positions.update(range(i + 1, noun_idx + 1))
++                matched_action_noun = True
++                break
++            if matched_action_noun:
++                continue
++        if open_vocab and _open_vocab_verb_lemma(tokens[i]) == "throw":
++            # Action-noun support may contain an article/adjective, unlike the
++            # adjacent ``throw punches`` alias above.
++            for punch_idx in range(i + 1, min(n, i + 5)):
++                if tokens[punch_idx] in EXPLICIT_RELATION_TOKENS | {
++                    "after",
++                    "before",
++                    "to",
++                    "while",
++                    "whilst",
++                    "with",
++                }:
++                    break
++                if _open_vocab_verb_lemma(tokens[punch_idx]) != "punch":
++                    continue
++                if _verb_allowed("punch", allowed_set):
++                    out.append(
++                        TriggerCandidate(
++                            trigger_idx=punch_idx,
++                            canonical_verb="punch",
++                            extra_slots=_carrier_effector_slots(tokens, punch_idx),
++                            trigger_span_start=i,
++                            trigger_span_end=punch_idx,
++                        )
++                    )
++                alias_consumed_trigger_positions.update(range(i + 1, punch_idx + 1))
++                break
++            else:
++                punch_idx = -1
++            if punch_idx >= 0 and punch_idx < n and _open_vocab_verb_lemma(tokens[punch_idx]) == "punch":
++                continue
++        if (
++            open_vocab
++            and surface_i == "seated"
++            and i + 1 < n
++            and tokens[i + 1] in {"pose", "position", "posture"}
++        ):
++            left = list(tokens[max(0, i - 7) : i])
++            source_of_transition = "from" in left and (
++                (
++                    "up" in left
++                    and any(_open_vocab_verb_lemma(tok) in {"get", "stand"} for tok in left)
++                )
++                or any(_open_vocab_verb_lemma(tok) == "rise" for tok in left)
++            )
++            if source_of_transition:
++                continue
++            if _verb_allowed("sit", allowed_set):
++                out.append(
++                    TriggerCandidate(
++                        trigger_idx=i,
++                        canonical_verb="sit",
++                        extra_slots={"posture_complement": True},
++                    )
++                )
++            continue
++        if (
++            open_vocab
++            and i + 2 < n
++            and tokens[i] == "stand"
++            and tokens[i + 2] == "up"
++            and tokens[i + 1] in MANNER_WORDS | {"back"}
++        ):
++            if _verb_allowed("stand_up", allowed_set):
++                out.append(
++                    TriggerCandidate(
++                        trigger_idx=i + 2,
++                        canonical_verb="stand_up",
++                        trigger_span_start=i,
++                        trigger_span_end=i + 2,
++                    )
++                )
++            alias_consumed_trigger_positions.update({i + 1, i + 2})
++            continue
+         if i + 1 < n:
+-            phrase = (tokens[i], tokens[i + 1])
+-            if phrase in ACTION_PHRASE_ALIASES:
+-                verb, extra = ACTION_PHRASE_ALIASES[phrase]
++            phrase = (
++                (_open_vocab_verb_lemma(tokens[i]) if open_vocab else tokens[i]),
++                tokens[i + 1],
++            )
++            phrase_spec = ACTION_PHRASE_ALIASES.get(phrase)
++            if phrase_spec is None and open_vocab:
++                phrase_spec = OPEN_VOCAB_ACTION_PHRASES.get(phrase)
++            if phrase_spec is not None:
++                if phrase == ("pick", "up") and any(
++                    tok in {"intensity", "pace", "speed"} for tok in tokens[i + 2 : i + 6]
++                ):
++                    alias_consumed_trigger_positions.add(i + 1)
++                    continue
++                verb, extra = phrase_spec
+                 if not _verb_allowed(verb, allowed_set):
+                     continue
+                 out.append(
+@@ -595,21 +1228,198 @@ def _detect_trigger_candidates(
+                 alias_consumed_trigger_positions.add(i + 1)
+                 continue
+         lemma = tokens[i]
+-        if lemma in verb2parts:
++        surface = (
++            _normalize_surface_token(surface_tokens[i])
++            if surface_tokens is not None and i < len(surface_tokens)
++            else lemma
++        )
++        if open_vocab and (lemma in NON_ACTION_ING_PRONOUNS or len(lemma) <= 1):
++            continue
++        if open_vocab and surface in OPEN_VOCAB_NON_EVENTS:
++            continue
++        light_action_noun = any(
++            _open_vocab_verb_lemma(token) in {"do", "make", "perform", "take"}
++            for token in tokens[max(0, i - 4) : i]
++        ) and not any(
++            token in EXPLICIT_RELATION_TOKENS for token in tokens[max(0, i - 4) : i]
++        ) and lemma in verb2parts
++        posture_pos = (
++            str(pos_tags[i]).upper()
++            if pos_tags is not None and i < len(pos_tags)
++            else ""
++        )
++        posture_noun = (
++            lemma in {"crouch", "kneel", "pose", "sit", "squat", "stand"}
++            and i + 1 < n
++            and tokens[i + 1] in {"pose", "position", "posture"}
++            and posture_pos != "ADJ"
++            and not posture_pos.startswith("JJ")
++        )
++        action_noun = (
++            (i + 1 < n and tokens[i + 1] == "motion")
++            or light_action_noun
++            or posture_noun
++        )
++        if action_noun and lemma not in verb2parts:
++            lemma = _heuristic_verb_lemma(lemma)
++        pos = ""
++        if pos_tags is not None and i < len(pos_tags):
++            pos = str(pos_tags[i]).upper()
++        prev_token = tokens[i - 1] if i > 0 else None
++        finite_predicate_context = (
++            prev_token in PEOPLE_WORDS
++            or prev_token in {"and", "but", "he", "she", "they", "then"}
++            or prev_token in BODY_PART_CANONICAL
++        )
++        explicit_clause_subject = prev_token in PEOPLE_WORDS or prev_token in {
++            "he",
++            "she",
++            "they",
++        }
++        open_predicate = open_vocab and (
++            _is_verb_pos(pos)
++            or lemma.endswith("ing")
++            or lemma.endswith("ed")
++            or surface in _IRREGULAR_VERB_FORMS
++            or (lemma == "set" and "down" in tokens[i + 1 : i + 5])
++            or (surface.endswith("s") and len(surface) > 3 and finite_predicate_context)
++            or (lemma in OPEN_VOCAB_SILENT_E_BASE_FORMS and explicit_clause_subject)
++        )
++        if open_predicate and lemma not in verb2parts:
++            lemma = _open_vocab_verb_lemma(lemma)
++        if lemma in OPEN_VOCAB_NON_EVENTS:
++            continue
++        if open_predicate and lemma in NON_PHYSICAL_OPEN_VOCAB_VERBS:
++            continue
++        if lemma in verb2parts or open_predicate:
++            if open_vocab and lemma == "pick" and "up" in tokens[i + 1 : i + 5]:
++                lemma = "pick_up"
++            elif open_vocab and lemma == "put" and "away" in tokens[i + 1 : i + 5]:
++                lemma = "put_away"
+             if not _verb_allowed(lemma, allowed_set):
+                 continue
+-            pos = ""
+-            if pos_tags is not None and i < len(pos_tags):
+-                pos = str(pos_tags[i]).upper()
+-            if lemma == "stand" and i + 1 < n and tokens[i + 1] in PEOPLE_WORDS:
+-                continue
+-            if lemma in BODY_PART_CANONICAL and not _is_verb_pos(pos):
+-                continue
+-            if lemma in AMBIGUOUS_NOUNLIKE_TRIGGERS and not _is_verb_pos(pos):
++            if lemma in BODY_PART_CANONICAL:
++                prev = tokens[i - 1] if i > 0 else None
++                subject_like = prev in PEOPLE_WORDS or prev in {"he", "she", "they", "someone", "somebody"}
++                if not subject_like:
++                    continue
++            if lemma in AMBIGUOUS_NOUNLIKE_TRIGGERS and not action_noun and not _is_verb_pos(pos):
++                prev = tokens[i - 1] if i > 0 else None
++                clause_predicate_context = (
++                    prev in PEOPLE_WORDS
++                    or prev in {"he", "she", "they", "someone", "somebody", "stop"}
++                )
++                infinitive_context = prev == "to" and not (
++                    lemma == "open"
++                    and i + 1 < n
++                    and tokens[i + 1] in {"area", "circle", "motion", "position", "shape", "space"}
++                )
++                if not (
++                    infinitive_context
++                    or (lemma == "walk" and clause_predicate_context)
++                    or action_noun
++                ):
++                    continue
++            prior_step_locomotion_idx = None
++            if lemma == "step":
++                prior_step_locomotion_idx = next(
++                    (
++                        j
++                        for j in range(i - 1, max(-1, i - 7), -1)
++                        if tokens[j] in {"climb", "jog", "run", "walk"}
++                    ),
++                    None,
++                )
++            step_unit_context = i > 0 and (
++                tokens[i - 1] in COUNT_WORDS
++                or (
++                    tokens[i - 1] in {"a", "an", "the"}
++                    and prior_step_locomotion_idx is not None
++                )
++            )
++            if lemma == "step" and (not _is_verb_pos(pos) or step_unit_context):
++                prior_locomotion_idx = next(
++                    (
++                        j
++                        for j in range(i - 1, max(-1, i - 7), -1)
++                        if tokens[j] in {"climb", "jog", "run", "walk"}
++                    ),
++                    None,
++                )
++                direct_take_count = "take" in tokens[max(0, i - 3) : i] and any(
++                    tok in COUNT_WORDS for tok in tokens[max(0, i - 2) : i]
++                )
++                if (
++                    prior_locomotion_idx is not None
++                    and not direct_take_count
++                    and not any(
++                        tok in EXPLICIT_RELATION_TOKENS
++                        for tok in tokens[prior_locomotion_idx + 1 : i]
++                    )
++                ):
++                    continue
++            if i > 0 and tokens[i - 1] == "stop" and surface.endswith("ing"):
+                 continue
+-            if _should_skip_trigger(tokens, i, lemma):
++            if _should_skip_trigger(tokens, i, lemma, surface_tokens=surface_tokens):
+                 continue
+-            out.append(TriggerCandidate(trigger_idx=i, canonical_verb=lemma))
++            trigger_span_start = i
++            candidate_slots = _carrier_effector_slots(tokens, i) if open_vocab else {}
++            if posture_noun or (
++                lemma in {"crouch", "kneel", "sit", "squat", "stand"}
++                and i >= 2
++                and tokens[i - 1] in {"a", "the"}
++                and tokens[i - 2] in {"from", "in"}
++            ):
++                candidate_slots["posture_complement"] = True
++            subject_slots = _body_subject_slots(tokens, i)
++            if subject_slots and (
++                surface.endswith(("ing", "ed"))
++                or surface in _IRREGULAR_VERB_FORMS
++                or (
++                    surface.endswith("s")
++                    and any(
++                        part in {"body", "chest", "hip", "torso", "waist"}
++                        for part in subject_slots.get("body_parts", [])
++                    )
++                    and "upper" in tokens[max(0, i - 4) : i]
++                )
++            ):
++                candidate_slots.update(subject_slots)
++            independently_finite_surface = (
++                surface.endswith("s")
++                and i > 0
++                and tokens[i - 1]
++                not in COUNT_WORDS | STEP_UNIT_MODIFIERS | {"a", "an", "more", "the"}
++            )
++            if (action_noun or not _is_verb_pos(pos)) and not independently_finite_surface:
++                for light_idx in range(i - 1, max(-1, i - 7), -1):
++                    if _open_vocab_verb_lemma(tokens[light_idx]) not in {
++                        "do",
++                        "make",
++                        "repeat",
++                        "take",
++                    }:
++                        continue
++                    if any(
++                        tok in EXPLICIT_RELATION_TOKENS
++                        for tok in tokens[light_idx + 1 : i]
++                    ):
++                        break
++                    if any(
++                        item.trigger_idx > light_idx for item in out
++                    ):
++                        break
++                    trigger_span_start = light_idx
++                    break
++            out.append(
++                TriggerCandidate(
++                    trigger_idx=i,
++                    canonical_verb=lemma,
++                    extra_slots=candidate_slots,
++                    trigger_span_start=trigger_span_start,
++                    trigger_span_end=i,
++                )
++            )
+     dedup: List[TriggerCandidate] = []
+     seen = set()
+     for item in out:
+@@ -622,28 +1432,343 @@ def _detect_trigger_candidates(
+     return dedup
+ 
+ 
++def _add_static_configuration_candidates(
++    tokens: Sequence[str],
++    triggers: Sequence[TriggerCandidate],
++    *,
++    open_vocab: bool,
++) -> List[TriggerCandidate]:
++    """Add observable straight-limb states that have no lexical predicate.
++
++    Captions frequently encode a concurrent pose as ``standing with arms straight
++    out`` or ``with a hand at shoulder level``. Directional straight-limb phrases
++    emit ``extend``; an undirected ``arms straight`` emits ``straighten``. The rule
++    avoids duplicating states already governed by a concrete limb action.
++    """
++
++    if not open_vocab:
++        return list(triggers)
++
++    out = list(triggers)
++    governing_limb_actions = {
++        "bring",
++        "drop",
++        "extend",
++        "hold",
++        "lift",
++        "lower",
++        "move",
++        "point",
++        "put",
++        "raise",
++        "reach",
++        "spread",
++        "stretch",
++    }
++    body_tokens = {
++        "arm": "hands",
++        "arms": "hands",
++        "feat": "lower",
++        "feet": "lower",
++        "foot": "lower",
++        "hand": "hands",
++        "hands": "hands",
++        "leg": "lower",
++        "legs": "lower",
++    }
++    for body_idx, body_token in enumerate(tokens[:-1]):
++        effector = body_tokens.get(body_token)
++        if effector is None:
++            continue
++
++        # A small-clause body position has no lexical verb but asserts an
++        # observable configuration: ``with hand at shoulder level``.
++        level_end = None
++        if body_idx + 3 < len(tokens) and tokens[body_idx + 1] == "at":
++            if tokens[body_idx + 3] == "level":
++                level_end = body_idx + 3
++            elif (
++                body_idx + 4 < len(tokens)
++                and tokens[body_idx + 2] in {"a", "an", "the"}
++                and tokens[body_idx + 4] == "level"
++            ):
++                level_end = body_idx + 4
++        if level_end is not None:
++            previous = next(
++                (item for item in reversed(out) if item.trigger_idx < body_idx),
++                None,
++            )
++            gap_start = previous.trigger_idx + 1 if previous is not None else 0
++            gap = list(tokens[gap_start:body_idx])
++            if "with" in gap or previous is None or previous.extra_slots.get("static_configuration"):
++                extra: Dict[str, Any] = {
++                    "effector": effector,
++                    "static_configuration": True,
++                }
++                if body_token in {"arms", "feet", "hands", "legs", "feat"}:
++                    extra["side"] = "both"
++                out.append(
++                    TriggerCandidate(
++                        trigger_idx=body_idx + 1,
++                        canonical_verb="position",
++                        extra_slots=extra,
++                        trigger_span_start=body_idx,
++                        trigger_span_end=level_end,
++                    )
++                )
++
++        straight_idx = body_idx + 1
++        if tokens[straight_idx] in AUX_WORDS:
++            straight_idx += 1
++        if straight_idx >= len(tokens) or tokens[straight_idx] != "straight":
++            continue
++        phrase_end = straight_idx
++        canonical_verb = "straighten"
++        if straight_idx + 1 < len(tokens) and tokens[straight_idx + 1] in {"down", "out", "up"}:
++            phrase_end = straight_idx + 1
++            canonical_verb = "extend"
++        elif (
++            straight_idx + 2 < len(tokens)
++            and list(tokens[straight_idx + 1 : straight_idx + 3]) == ["in", "front"]
++        ):
++            phrase_end = straight_idx + 2
++            canonical_verb = "extend"
++        if any(
++            item.trigger_span_start is not None
++            and item.trigger_span_end is not None
++            and int(item.trigger_span_start) <= body_idx <= int(item.trigger_span_end)
++            for item in out
++        ):
++            continue
++
++        previous = next(
++            (item for item in reversed(out) if item.trigger_idx < body_idx),
++            None,
++        )
++        if previous is not None:
++            gap = list(tokens[previous.trigger_idx + 1 : body_idx])
++            if (
++                previous.canonical_verb in governing_limb_actions
++                and not any(tok in EXPLICIT_RELATION_TOKENS for tok in gap)
++            ):
++                continue
++
++        extra: Dict[str, Any] = {
++            "effector": effector,
++            "static_configuration": True,
++        }
++        if body_token in {"arms", "feet", "hands", "legs", "feat"}:
++            extra["side"] = "both"
++        out.append(
++            TriggerCandidate(
++                trigger_idx=phrase_end,
++                canonical_verb=canonical_verb,
++                extra_slots=extra,
++                trigger_span_start=body_idx,
++                trigger_span_end=phrase_end,
++            )
++        )
++
++    out.sort(key=lambda item: item.trigger_idx)
++    return out
++
++
++def _add_anaphoric_repeat_candidates(
++    tokens: Sequence[str],
++    triggers: Sequence[TriggerCandidate],
++) -> List[TriggerCandidate]:
++    """Recover repeated actions expressed only by a pro-form or noun phrase.
++
++    The fallback is intentionally conservative: a clause needs ``again`` or
++    ``once more``, must contain no already detected action, and must either share
++    a lexical anchor with a prior action clause or use an explicit pro-form such
++    as ``do it again``.  The recovered candidate inherits the referenced verb but
++    keeps the repetition phrase as its trigger span.
++    """
++
++    if not triggers:
++        return []
++
++    out = list(triggers)
++    original = list(triggers)
++    generic_reference_tokens = {
++        "action",
++        "again",
++        "do",
++        "earlier",
++        "it",
++        "more",
++        "motion",
++        "previous",
++        "same",
++        "thing",
++    }
++    clause_boundaries = {"after", "and", "before", "then"}
++
++    for cue_idx, cue_token in enumerate(tokens):
++        if cue_token == "again":
++            cue_end = cue_idx
++        elif cue_token == "once" and cue_idx + 1 < len(tokens) and tokens[cue_idx + 1] == "more":
++            cue_end = cue_idx + 1
++        else:
++            continue
++
++        boundary_idx = next(
++            (j for j in range(cue_idx - 1, max(-1, cue_idx - 13), -1) if tokens[j] in clause_boundaries),
++            None,
++        )
++        clause_start = int(boundary_idx + 1) if boundary_idx is not None else max(0, cue_idx - 8)
++        if any(clause_start <= item.trigger_idx <= cue_end for item in original):
++            continue
++
++        clause_tokens = list(tokens[clause_start : cue_end + 1])
++        anchors = {
++            piece[:-1] if piece.endswith("s") and len(piece) > 3 else piece
++            for tok in clause_tokens
++            if tok not in STOPWORDS and tok not in generic_reference_tokens and len(tok) > 1
++            for piece in tok.split("-")
++            if piece
++        }
++        matched_anchor_idx = next(
++            (
++                j
++                for j in range(clause_start - 1, -1, -1)
++                if anchors
++                & {
++                    piece[:-1] if piece.endswith("s") and len(piece) > 3 else piece
++                    for piece in tokens[j].split("-")
++                    if piece
++                }
++            ),
++            None,
++        )
++
++        referenced = None
++        if matched_anchor_idx is not None:
++            referenced = next(
++                (item for item in reversed(original) if item.trigger_idx <= matched_anchor_idx),
++                None,
++            )
++        elif any(tok in generic_reference_tokens for tok in clause_tokens):
++            referenced = next(
++                (item for item in reversed(original) if item.trigger_idx < clause_start),
++                None,
++            )
++        if referenced is None:
++            continue
++
++        extra_slots: Dict[str, Any] = {
++            "repeat_text": "again" if cue_token == "again" else "once more"
++        }
++        if cue_token == "once":
++            extra_slots["repeat_count"] = 1
++        trigger_idx = next(
++            (j for j in range(clause_start, cue_end + 1) if tokens[j] == "do"),
++            cue_idx,
++        )
++        out.append(
++            TriggerCandidate(
++                trigger_idx=trigger_idx,
++                canonical_verb=referenced.canonical_verb,
++                extra_slots=extra_slots,
++                trigger_span_start=clause_start,
++                trigger_span_end=cue_end,
++            )
++        )
++
++    # ``does the same [motion/thing]`` is a repeat even without ``again``.
++    # Recover the nearest concrete action; a directly preceding side-transfer
++    # merely changes the effector for the earlier action.
++    for do_idx, token in enumerate(tokens[:-2]):
++        if _open_vocab_verb_lemma(token) != "do":
++            continue
++        if list(tokens[do_idx + 1 : do_idx + 3]) != ["the", "same"]:
++            continue
++        cue_end = do_idx + 2
++        if cue_end + 1 < len(tokens) and tokens[cue_end + 1] in {"action", "motion", "thing"}:
++            cue_end += 1
++        if any(do_idx <= item.trigger_idx <= cue_end for item in original):
++            continue
++        prior = [item for item in original if item.trigger_idx < do_idx]
++        if not prior:
++            continue
++        referenced = prior[-1]
++        if referenced.canonical_verb == "shift" and len(prior) >= 2:
++            referenced = prior[-2]
++        out.append(
++            TriggerCandidate(
++                trigger_idx=do_idx,
++                canonical_verb=referenced.canonical_verb,
++                extra_slots={
++                    "anaphoric_repeat": True,
++                    "repeat_text": " ".join(tokens[do_idx + 1 : cue_end + 1]),
++                },
++                trigger_span_start=do_idx,
++                trigger_span_end=cue_end,
++            )
++        )
++
++    out.sort(key=lambda item: item.trigger_idx)
++    return out
++
++
+ def _relation_from_gap(gap_tokens: Sequence[str]) -> Optional[str]:
++    if "circlethen" in gap_tokens:
++        # A known caption typo fuses the path noun and an otherwise explicit
++        # temporal cue: ``making a half circlethen turns``.
++        return "then"
++    for i, token in enumerate(gap_tokens[:-1]):
++        if token == "as" and gap_tokens[i + 1] in PEOPLE_WORDS | {"he", "she", "they"}:
++            return "parallel"
++    for i, token in enumerate(gap_tokens):
++        if token == "after" and i > 0 and gap_tokens[i - 1] == "then":
++            return "then"
++        if token == "after" and i > 0 and gap_tokens[i - 1] == "and":
++            return "after"
++    for i, token in enumerate(gap_tokens[:-1]):
++        if token == "after" and gap_tokens[i + 1] in {"that", "this"}:
++            return "after"
++        if token in {"proceed", "proceeds", "proceeded", "proceeding"} and gap_tokens[i + 1] == "to":
++            return "then"
+     for token, relation in RELATION_PRECEDENCE:
+         if token in gap_tokens:
+             return relation
++    if "with" in gap_tokens and any(
++        _open_vocab_verb_lemma(token) in {"end", "finish"}
++        for token in gap_tokens
++    ):
++        return "seq"
++    if gap_tokens and gap_tokens[-1] == "to":
++        return "seq"
++    if (
++        "from" in gap_tokens
++        and any(token in AUX_WORDS for token in gap_tokens)
++        and not any(token in EXPLICIT_RELATION_TOKENS for token in gap_tokens)
++    ):
++        return "before"
+     return None
+ 
+ 
+-def _prune_attached_modifier_triggers(
++def _prune_contextual_trigger_candidates(
+     tokens: Sequence[str],
+     triggers: Sequence[TriggerCandidate],
++    surface_tokens: Optional[Sequence[str]] = None,
++    caption: Optional[str] = None,
+ ) -> List[TriggerCandidate]:
+-    """
+-    Remove trigger candidates that are really instrument/modifier phrases
+-    attached to the previous action rather than standalone events.
++    """Remove candidates that context marks as modifiers or umbrella labels.
+ 
+-    Today this is mainly needed for:
+-      "kick using his right leg"
+-      "throw ... using their left hand"
+-      "sit down briefly using hands for support"
++    Args:
++        tokens: Normalized tokens for the complete caption.
++        triggers: Ordered candidates produced by the detection and recovery
++            stages.
++        surface_tokens: Optional aligned surface forms used to distinguish a
++            participial trajectory elaboration from a finite ``move`` event.
++        caption: Optional raw caption used only to guard punctuation boundaries.
+ 
+-    In these cases, `use` should extend the previous event span instead of
+-    splitting into a new event and stealing the side/body-part slots.
++    Returns:
++        A new ordered candidate list. Attached instrument ``use`` predicates,
++        redundant boxing/jumping-jack umbrella labels, and redundant
++        participial angle-move descriptions are omitted. Inputs are not mutated.
+     """
+     if not triggers:
+         return []
+@@ -652,6 +1777,128 @@ def _prune_attached_modifier_triggers(
+     for idx, item in enumerate(triggers):
+         trig_idx = item.trigger_idx
+         lemma = item.canonical_verb
++        if lemma == "jab" and kept and kept[-1].canonical_verb == "move":
++            previous = kept[-1]
++            between = list(
++                tokens[int(previous.trigger_span_end) + 1 : int(item.trigger_span_start)]
++            )
++            right = list(
++                tokens[int(item.trigger_span_end) + 1 : int(item.trigger_span_end) + 2]
++            )
++            crosses_sentence = False
++            if caption and surface_tokens is not None:
++                matches = list(re.finditer(r"[A-Za-z0-9\-']+", caption))
++                left_idx = int(previous.trigger_span_end)
++                right_idx = int(item.trigger_span_start)
++                if left_idx < len(matches) and right_idx < len(matches):
++                    raw_between = caption[matches[left_idx].end() : matches[right_idx].start()]
++                    crosses_sentence = bool(re.search(r"[.!?;]", raw_between))
++            if (
++                not crosses_sentence
++                and
++                "in" in between
++                and any(token in {"a", "an"} for token in between)
++                and right == ["motion"]
++                and not any(token in EXPLICIT_RELATION_TOKENS for token in between)
++            ):
++                # The concrete manner replaces the generic move umbrella in
++                # ``move ... in a jabbing motion``.
++                kept.pop()
++        if lemma == "jumping_jack" and idx + 2 < len(triggers):
++            next_item = triggers[idx + 1]
++            next_start = int(next_item.trigger_span_start)
++            first_concrete_is_adjacent = next_start <= int(item.trigger_span_end) + 1
++            boundary_idx = next(
++                (
++                    token_idx
++                    for token_idx in range(int(item.trigger_span_end) + 1, len(tokens))
++                    if tokens[token_idx] in RIGHT_CUT_RELATION_TOKENS
++                ),
++                len(tokens),
++            )
++            concrete = [
++                candidate
++                for candidate in triggers[idx + 1 :]
++                if int(candidate.trigger_span_start) < boundary_idx
++            ]
++            decomposition_tokens = tokens[int(item.trigger_span_end) + 1 : boundary_idx]
++            has_leg_description = any(
++                token in {"foot", "feet", "leg", "legs"}
++                for token in decomposition_tokens
++            ) and any(
++                candidate.canonical_verb in {"hop", "jump", "spread", "step"}
++                for candidate in concrete
++            )
++            has_arm_description = any(
++                token in {"arm", "arms", "hand", "hands"}
++                for token in decomposition_tokens
++            ) and any(
++                candidate.canonical_verb
++                in {"bring", "extend", "lift", "lower", "raise", "spread", "sweep"}
++                for candidate in concrete
++            )
++            if (
++                first_concrete_is_adjacent
++                and len(concrete) >= 2
++                and has_leg_description
++                and has_arm_description
++            ):
++                # The named exercise is an umbrella label when the immediately
++                # following clause spells out both its leg and arm actions.
++                continue
++        if lemma == "move" and kept:
++            surface = (
++                _normalize_surface_token(surface_tokens[trig_idx])
++                if surface_tokens is not None and trig_idx < len(surface_tokens)
++                else tokens[trig_idx]
++            )
++            previous = kept[-1]
++            gap = list(tokens[int(previous.trigger_span_end) + 1 : int(item.trigger_span_start)])
++            right_end = next(
++                (
++                    int(candidate.trigger_span_start)
++                    for candidate in triggers[idx + 1 :]
++                ),
++                len(tokens),
++            )
++            right = list(tokens[int(item.trigger_span_end) + 1 : right_end])
++            angle_elaboration = (
++                bool(right)
++                and right[0] == "at"
++                and "angle" in right[:6]
++                and not any(token in BODY_PART_CANONICAL for token in right)
++                and not any(
++                    token in {"it", "item", "object", "something", "them", "thing"}
++                    for token in right
++                )
++            )
++            if (
++                surface.endswith("ing")
++                and previous.canonical_verb in {"dash", "jog", "run", "step", "walk"}
++                and angle_elaboration
++                and not any(
++                    token in EXPLICIT_RELATION_TOKENS
++                    or token in PEOPLE_WORDS
++                    or token in {"he", "she", "they"}
++                    for token in gap
++                )
++            ):
++                # ``walks ..., moving at an angle`` refines the locomotion
++                # trajectory; it does not assert a second move event.
++                continue
++        if lemma == "box" and kept and any(
++            previous.canonical_verb == "punch" for previous in kept
++        ):
++            gap_start = kept[-1].trigger_idx + 1
++            gap = list(tokens[gap_start:trig_idx])
++            if (
++                "appear" in {_open_vocab_verb_lemma(tok) for tok in gap}
++                and "to" in gap
++                and any(tok in AUX_WORDS for tok in gap)
++            ):
++                # ``punch ... appears to be boxing`` uses boxing as an
++                # uncertain umbrella description of the concrete punch.
++                continue
+         if lemma != "use" or idx == 0:
+             kept.append(item)
+             continue
+@@ -684,9 +1931,10 @@ def _prune_attached_modifier_triggers(
+ 
+ def _trim_span(tokens: Sequence[str]) -> List[str]:
+     toks = list(tokens)
+-    while toks and (toks[0] in STOPWORDS or toks[0] in BOUNDARY_TOKENS):
++    edge_tokens = {"and", "to"}
++    while toks and (toks[0] in STOPWORDS or toks[0] in BOUNDARY_TOKENS or toks[0] in edge_tokens):
+         toks.pop(0)
+-    while toks and (toks[-1] in STOPWORDS or toks[-1] in BOUNDARY_TOKENS):
++    while toks and (toks[-1] in STOPWORDS or toks[-1] in BOUNDARY_TOKENS or toks[-1] in edge_tokens):
+         toks.pop()
+     return toks
+ 
+@@ -694,9 +1942,10 @@ def _trim_span(tokens: Sequence[str]) -> List[str]:
+ def _trim_span_with_bounds(tokens: Sequence[str], start: int, end: int) -> Tuple[List[str], int, int]:
+     s = int(start)
+     e = int(end)
+-    while s <= e and (tokens[s] in STOPWORDS or tokens[s] in BOUNDARY_TOKENS):
++    edge_tokens = {"and", "to"}
++    while s <= e and (tokens[s] in STOPWORDS or tokens[s] in BOUNDARY_TOKENS or tokens[s] in edge_tokens):
+         s += 1
+-    while e >= s and (tokens[e] in STOPWORDS or tokens[e] in BOUNDARY_TOKENS):
++    while e >= s and (tokens[e] in STOPWORDS or tokens[e] in BOUNDARY_TOKENS or tokens[e] in edge_tokens):
+         e -= 1
+     if s > e:
+         return [], int(start), int(start) - 1
+@@ -712,7 +1961,10 @@ def _find_left_start(tokens: Sequence[str], trigger_idx: int, prev_trigger_idx:
+             break
+         if prev in STOPWORDS:
+             break
+-        if prev in MANNER_WORDS or prev in SIDE_WORDS or prev in BODY_PART_CANONICAL:
++        if prev == "more" and start - 2 >= floor and tokens[start - 2] in COUNT_WORDS:
++            start -= 2
++            continue
++        if prev in MANNER_WORDS or prev in SIDE_WORDS or prev in BODY_PART_CANONICAL or prev in COUNT_WORDS:
+             start -= 1
+             continue
+         break
+@@ -744,6 +1996,25 @@ def _find_conservative_right_end(
+     scan_start = max(start, trigger_span_end + 1)
+     for i in range(scan_start, end + 1):
+         tok = tokens[i]
++        if tok == "as" and i + 1 <= end and tokens[i + 1] == "if":
++            return max(start, i - 1)
++        if tok == "like" and any(
++            item in {"be", "go"} for item in tokens[i + 1 : min(end + 1, i + 7)]
++        ):
++            return max(start, i - 1)
++        if tok == "and" and i + 1 <= end and tokens[i + 1] in {
++            "appear",
++            "begin",
++            "proceed",
++            "seem",
++            "start",
++            "try",
++        }:
++            return max(start, i - 1)
++        if tok == "follow" and i + 1 <= end and tokens[i + 1] in {"this", "that"}:
++            return max(start, i - 1)
++        if tok == "stop" and i + 1 <= end and tokens[i + 1] == "to":
++            return max(start, i - 1)
+         if tok == "and" and i + 1 <= end and tokens[i + 1] == "then":
+             return max(start, i - 1)
+         if tok in RIGHT_CUT_RELATION_TOKENS:
+@@ -868,7 +2139,12 @@ def _is_directional_face_context(
+     return False
+ 
+ 
+-def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
++def _should_skip_trigger(
++    tokens: Sequence[str],
++    idx: int,
++    lemma: str,
++    surface_tokens: Optional[Sequence[str]] = None,
++) -> bool:
+     prev_raw = tokens[idx - 1] if idx - 1 >= 0 else None
+     next_raw = tokens[idx + 1] if idx + 1 < len(tokens) else None
+     left_raw = list(tokens[max(0, idx - 4) : idx])
+@@ -877,21 +2153,245 @@ def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
+     right_content = _content_tokens_right(tokens, idx, limit=6)
+     left_content = _content_tokens_left(tokens, idx, limit=6)
+ 
+-    if lemma in ALWAYS_SKIP_NOUNLIKE_TRIGGERS:
++    lead_foot_action = (
++        lemma == "lead"
++        and next_raw == "with"
++        and any(tok in {"foot", "feet", "leg", "legs"} for tok in right_content[:4])
++    )
++    if lemma in ALWAYS_SKIP_NOUNLIKE_TRIGGERS and not lead_foot_action:
++        return True
++
++    if lemma == "do":
++        # ``do something`` is an independently asserted, albeit underspecified,
++        # action in motion captions. Other uses remain auxiliaries/light verbs.
++        generic_physical_action = "something" in right_content[:3]
++        if not generic_physical_action:
++            return True
++
++    if lemma in {"be", "have", "seem", "wait"}:
++        return True
++
++    if (
++        lemma == "help"
++        and next_raw == "of"
++        and (
++            (idx >= 1 and tokens[idx - 1] == "with")
++            or (idx >= 2 and tokens[idx - 2 : idx] == ["with", "the"])
++        )
++    ):
++        # Instrumental ``with the help of ...`` modifies the active predicate;
++        # it does not assert a separate helping action.
++        return True
++
++    if (
++        lemma == "rail"
++        and idx >= 4
++        and tokens[idx - 2 : idx] == ["of", "hand"]
++        and "help" in tokens[max(0, idx - 4) : idx - 2]
++        and "with" in tokens[max(0, idx - 5) : idx - 2]
++    ):
++        # A plural noun can look finite to the caption-only fallback when its
++        # left neighbor is anatomy (``hand rails``).  Keep the whole support
++        # phrase attached to the locomotion event.
++        return True
++
++    if (
++        prev_raw == "to"
++        and any(_open_vocab_verb_lemma(tok) == "prepare" for tok in left_raw[-3:])
++    ):
++        return True
++
++    if lemma == "exercise" and next_raw == "routine" and prev_raw not in {
++        "do",
++        "does",
++        "perform",
++        "performs",
++    }:
++        return True
++
++    if lemma == "jump" and next_raw == "rope" and prev_raw in {"a", "an", "the"}:
++        if "take" in {_open_vocab_verb_lemma(tok) for tok in left_content[:4]}:
++            return True
++
++    surface = (
++        _normalize_surface_token(surface_tokens[idx])
++        if surface_tokens is not None and idx < len(surface_tokens)
++        else tokens[idx]
++    )
++    if (
++        surface.endswith(("ing", "ed"))
++        and lemma not in {"crouch", "kneel", "lie", "sit", "squat", "stand"}
++        and prev_raw in {"a", "an", "her", "his", "my", "our", "the", "their", "your"}
++        and next_raw is not None
++        and next_raw not in BOUNDARY_TOKENS
++        and next_raw not in {"action", "motion", "movement", "pose", "position", "posture"}
++    ):
++        # Participles between a determiner and a nominal head are attributive,
++        # not independent predicates (for example, ``a mixing bowl``).
++        return True
++
++    if lemma == "end" and next_raw == "up":
++        return True
++
++    if lemma in {"end", "finish"} and next_raw == "with" and any(
++        _heuristic_verb_lemma(tok) in verb2parts for tok in right_content[:6]
++    ):
++        # The realized complement owns ``ending/finishing with <action>``.
++        return True
++
++    if lemma == "follow" and next_raw == "by":
++        # Passive ``followed by`` is a relation frame. A separately guarded
++        # elliptical anatomy construction is recovered during candidate scan.
++        return True
++
++    for left_tok in reversed(tokens[max(0, idx - 3) : idx]):
++        if left_tok in {"and", "but", "or", "then"}:
++            break
++        if left_tok in {"never", "not"}:
++            return True
++
++    if lemma == "go" and next_raw == "to" and any(
++        tok in AUX_WORDS for tok in tokens[max(0, idx - 3) : idx]
++    ):
++        return True
++    if (
++        idx >= 3
++        and tokens[idx - 1] == "to"
++        and tokens[idx - 2] == "go"
++        and any(tok in AUX_WORDS for tok in tokens[max(0, idx - 4) : idx - 2])
++    ):
++        return True
++
++    if lemma == "look" and tokens[idx + 1 : idx + 3] in (["as", "if"], ["a", "if"]):
++        return True
++
++    if (
++        idx >= 3
++        and tokens[idx - 2 : idx] == ["if", "to"]
++        and tokens[idx - 3] in {"as", "a"}
++    ):
++        return True
++
++    framed_action = any(_heuristic_verb_lemma(tok) in verb2parts for tok in right_content[:6])
++    if lemma in {"appear", "intend", "prepare", "proceed", "stop", "try"} and next_raw == "to":
++        return True
++    # Begin/start only frame an action or name a boundary/state (for example,
++    # ``back to the beginning``); neither is an embodied event in this schema.
++    if lemma in {"begin", "start"}:
++        return True
++    visible_shape = lemma == "make" and (
++        right_content[:2] == ["figure", "eight"]
++        or (
++            right_content[:1] == ["circle"]
++            and any(
++                tokens[body_idx] in {"arm", "arms", "hand", "hands"}
++                and any(
++                    token in {"use", "using", "with"}
++                    for token in tokens[max(idx + 1, body_idx - 4) : body_idx]
++                )
++                and (
++                    body_idx + 1 >= len(tokens)
++                    or tokens[body_idx + 1] not in {"at", "by", "in", "inside", "on"}
++                )
++                for body_idx in range(idx + 1, min(len(tokens), idx + 14))
++            )
++        )
++    )
++    if lemma in {"let", "make", "perform", "practice", "use"} and not visible_shape and (
++        "motion" in right_content[:6] or framed_action
++    ):
++        return True
++    if lemma == "warm" and next_raw == "up" and any(
++        _open_vocab_verb_lemma(tok) == "do" for tok in right_content[:6]
++    ) and framed_action:
++        return True
++    practice_left = list(tokens[max(0, idx - 4) : idx])
++    if (
++        any(_open_vocab_verb_lemma(tok) == "practice" for tok in practice_left)
++        and any(
++            practice_left[i : i + 2] == ["as", "if"]
++            for i in range(max(0, len(practice_left) - 1))
++        )
++    ):
++        return True
++    if lemma == "repeat" and framed_action:
+         return True
+ 
+     if lemma == "take" and any(tok in {"step", "steps"} for tok in right_content[:3]):
+         return True
+     if lemma == "take" and any(tok in {"break", "rest"} for tok in right_content[:3]):
+         return True
++    if lemma == "take" and "sip" in right_content[:3]:
++        return True
++
++    if (
++        lemma == "close"
++        and next_raw in {"fist", "fists", "hand", "hands"}
++        and prev_raw in {"a", "an", "his", "her", "their", "the"}
++    ):
++        return True
++
++    if (
++        lemma == "punch"
++        and prev_raw == "from"
++        and any(
++            _open_vocab_verb_lemma(tok) in {"block", "defend", "protect", "shield"}
++            for tok in left_content[:6]
++        )
++    ):
++        return True
++
++    if (
++        lemma == "enter"
++        and "position" in right_content[:5]
++        and any(tok in {"crouch", "kneel", "sit", "squat", "stand"} for tok in right_content[:5])
++    ):
++        return True
++
++    if (
++        lemma == "go"
++        and next_content in {"high", "higher", "low", "lower"}
++        and "time" in right_content[:4]
++    ):
++        return True
++
++    if (
++        lemma == "go"
++        and next_content in {"fast", "faster", "slow", "slower"}
++        and any(
++            _heuristic_verb_lemma(tok) in verb2parts
++            for tok in tokens[max(0, idx - 10) : idx]
++        )
++    ):
++        return True
+ 
+     if lemma == "step":
++        direct_take_count = "take" in tokens[max(0, idx - 3) : idx] and any(
++            tok in COUNT_WORDS for tok in tokens[max(0, idx - 2) : idx]
++        )
+         if prev_content in {"box"}:
+             return True
+-        if prev_content in COUNT_WORDS and _window_contains(tokens, idx - 5, idx, ["walk", "run"]):
++        if (
++            not direct_take_count
++            and prev_content in COUNT_WORDS
++            and _window_contains(tokens, idx - 5, idx, ["walk", "run"])
++        ):
++            return True
++        if (
++            not direct_take_count
++            and any(tok in COUNT_WORDS for tok in left_content[:4])
++            and _window_contains(tokens, idx - 6, idx, ["walk", "run", "jog"])
++        ):
++            return True
++        if (
++            "take" in left_content[:5]
++            and any(tok in {"walk", "walking"} for tok in right_content[:4])
++        ):
+             return True
+-        if any(tok in COUNT_WORDS for tok in left_content[:4]) and _window_contains(
+-            tokens, idx - 6, idx, ["walk", "run", "jog", "take"]
++        if (
++            prev_raw in {"some", "the"}
++            and _window_contains(tokens, idx - 6, idx, ["move"])
++            and not _window_contains(tokens, idx - 6, idx, EXPLICIT_RELATION_TOKENS)
+         ):
+             return True
+ 
+@@ -905,9 +2405,18 @@ def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
+         return True
+ 
+     if lemma == "look" and next_raw in {"to", "like"}:
++        return next_raw == "like"
++
++    if lemma == "look" and (next_raw in PEOPLE_WORDS or next_content in PEOPLE_WORDS):
++        return True
++
++    if lemma == "follow" and next_raw in {"this", "that"}:
+         return True
+ 
+-    if lemma == "move" and "back" in right_content and "forth" in right_content and any(tok in BODY_PART_CANONICAL for tok in left_content):
++    if lemma == "proceed" and next_raw == "to":
++        return True
++
++    if lemma == "pick" and next_raw == "up" and "intensity" in right_content[:5]:
+         return True
+ 
+     if lemma == "walk" and prev_content in {"continue", "continues", "continuing"}:
+@@ -927,6 +2436,17 @@ def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
+     if lemma == "close" and (next_content == "to" or prev_content in BODY_PART_CANONICAL):
+         return True
+ 
++    if lemma == "circle" and prev_raw in {
++        "a",
++        "an",
++        "big",
++        "circular",
++        "large",
++        "small",
++        "the",
++    }:
++        return True
++
+     if lemma == "box" and (
+         next_content == "step"
+         or prev_raw in {"a", "an", "the", "this", "that"}
+@@ -960,8 +2480,26 @@ def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
+     if lemma == "go" and prev_raw in {"let", "lets"}:
+         return True
+ 
+-    if lemma == "throw" and any(tok in AUX_WORDS for tok in left_raw):
++    if (
++        lemma == "move"
++        and next_raw == "and"
++        and idx + 2 < len(tokens)
++        and _open_vocab_verb_lemma(tokens[idx + 2]) in {"jog", "run", "walk"}
++    ):
+         return True
++    if lemma == "move":
++        before_then = list(tokens[idx + 1 :])
++        if "then" in before_then:
++            before_then = before_then[: before_then.index("then")]
++        elaborations = {
++            _open_vocab_verb_lemma(tok)
++            for tok in before_then
++            if _open_vocab_verb_lemma(tok) in {"jog", "run", "spin", "turn", "walk"}
++        }
++        if len(elaborations) >= 2 and not any(
++            tok in BODY_PART_CANONICAL for tok in before_then
++        ):
++            return True
+ 
+     if lemma == "curve" and _window_contains(tokens, idx - 4, idx, ["walk", "run"]):
+         return True
+@@ -981,6 +2519,11 @@ def _should_skip_trigger(tokens: Sequence[str], idx: int, lemma: str) -> bool:
+     if lemma == "sit" and ("look" in left_raw or "like" in left_raw):
+         return True
+ 
++    if lemma == "pose" and any(
++        _heuristic_verb_lemma(tok) in verb2parts for tok in right_content[:6]
++    ):
++        return True
++
+     if lemma == "come" and (prev_content == "way" or "way" in left_raw):
+         return True
+ 
+@@ -1000,6 +2543,7 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str,
+     slots: Dict[str, Any] = {}
+     if extra_slots:
+         slots.update(extra_slots)
++    carrier_side_locked = "effector" in slots and "side" in slots
+ 
+     side_values: List[str] = []
+     direction = None
+@@ -1012,22 +2556,50 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str,
+         prev_tok = _prev_content_token(local_tokens, i)
+         next_tok = _next_content_token(local_tokens, i)
+         if next_tok in BODY_PART_CANONICAL:
++            # In ``raise the right arm to the left shoulder``, the shoulder is
++            # a target and must not widen the right-arm effector to both sides.
++            if prev_tok in {"at", "from", "near", "of", "on", "to", "toward", "towards"}:
++                continue
+             side_values.append(tok)
+             continue
+         if prev_tok in {"to", "toward", "towards", "face", "facing", "turn"} or next_tok == "side":
+             direction = tok
+             continue
++        if prev_tok in {"at", "from", "near", "of", "on"} and next_tok not in BODY_PART_CANONICAL:
++            continue
+         side_values.append(tok)
+-    if side_values:
++    if side_values and not carrier_side_locked:
+         slots["side"] = "both" if "both" in side_values or len(set(side_values)) > 1 else side_values[0]
+ 
+     manners = [tok for tok in local_tokens if tok in MANNER_WORDS]
+     if manners:
+         slots["manner"] = manners
+ 
+-    body_parts = [BODY_PART_CANONICAL[tok] for tok in local_tokens if tok in BODY_PART_CANONICAL]
++    body_parts = [
++        BODY_PART_CANONICAL[tok]
++        for idx, tok in enumerate(local_tokens)
++        if tok in BODY_PART_CANONICAL
++        and not (
++            tok in {"hand", "hands"}
++            and idx + 1 < len(local_tokens)
++            and local_tokens[idx + 1] in {"rail", "rails"}
++        )
++    ]
+     if body_parts:
+         slots["body_parts"] = sorted(set(body_parts))
++    if any(tok in {"t-pose", "tpose"} for tok in local_tokens) or any(
++        local_tokens[i : i + 2] == ["t", "pose"]
++        for i in range(max(0, len(local_tokens) - 1))
++    ):
++        slots["named_t_pose"] = True
++    for body_idx, token in enumerate(local_tokens):
++        if token not in {"arm", "arms", "hand", "hands"}:
++            continue
++        tail = list(local_tokens[body_idx + 1 : body_idx + 6])
++        prefix = list(local_tokens[max(0, body_idx - 5) : body_idx])
++        if "with" in prefix and "by" in tail and "side" in tail:
++            slots["passive_body_posture"] = True
++            break
+     for i, tok in enumerate(local_tokens):
+         if tok in {"forward", "forwards"}:
+             direction = "forward"
+@@ -1037,14 +2609,19 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str,
+             direction = tok
+         if tok == "front":
+             direction = "front"
+-        if tok == "clockwise":
++        if tok == "clockwise" and not (i > 0 and local_tokens[i - 1] == "counter"):
+             direction = "clockwise"
+-        if tok == "counterclockwise":
++        if tok in {"counterclockwise", "counter-clockwise"}:
+             direction = "counterclockwise"
+         if tok == "counter" and i + 1 < len(local_tokens) and local_tokens[i + 1] == "clockwise":
+             direction = "counterclockwise"
+     if direction is not None:
+         slots["direction"] = direction
++    if any(tok in {"stair", "stairs", "upstairs", "downstairs"} for tok in local_tokens) or (
++        any(tok in {"step", "steps"} for tok in local_tokens)
++        and any(tok in {"down", "up"} for tok in local_tokens)
++    ):
++        slots["terrain"] = "stairs"
+ 
+     for patt, rel_name in RELATION_PATTERNS:
+         plen = len(patt)
+@@ -1058,6 +2635,8 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str,
+                     continue
+                 if tok in BODY_PART_CANONICAL:
+                     target = BODY_PART_CANONICAL[tok]
++                    if j > 0 and local_tokens[j - 1] in {"left", "right"}:
++                        slots["target_side"] = local_tokens[j - 1]
+                     break
+                 if re.fullmatch(r"[a-z][a-z\-']*", tok):
+                     target = tok
+@@ -1070,17 +2649,171 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str,
+             break
+ 
+     if "body_parts" in slots and "effector" not in slots:
+-        if "hand" in slots["body_parts"]:
++        effector_parts = list(slots["body_parts"])
++        if slots.get("target_relation") and slots.get("target"):
++            effector_parts = [
++                part for part in effector_parts if part != slots["target"]
++            ]
++        if "hand" in effector_parts:
+             slots["effector"] = "hands"
+-        elif "arm" in slots["body_parts"]:
++        elif "arm" in effector_parts or "elbow" in effector_parts:
+             slots["effector"] = "arms"
+-        elif "leg" in slots["body_parts"] or "knee" in slots["body_parts"] or "foot" in slots["body_parts"]:
++        elif "leg" in effector_parts or "knee" in effector_parts or "foot" in effector_parts:
+             slots["effector"] = "lower"
++        elif any(part in effector_parts for part in {"chest", "hip", "torso", "waist"}):
++            slots["effector"] = "spine"
++
++    for i, tok in enumerate(local_tokens):
++        if tok in {"once", "twice", "thrice"}:
++            slots["repeat_count"] = NUMBER_WORD_TO_INT[tok]
++            break
++        unit_idx = i + 1
++        if unit_idx < len(local_tokens) and local_tokens[unit_idx] in {
++            "additional",
++            "distinct",
++            "more",
++            "separate",
++        }:
++            unit_idx += 1
++        if unit_idx >= len(local_tokens) or local_tokens[unit_idx] not in {"time", "times"}:
++            continue
++        if tok.isdigit() and int(tok) >= 1:
++            slots["repeat_count"] = int(tok)
++            break
++        if tok in NUMBER_WORD_TO_INT:
++            slots["repeat_count"] = NUMBER_WORD_TO_INT[tok]
++            break
++
++    if "repeat_count" not in slots and any(
++        tok in {"climb", "step", "walk"} for tok in local_tokens
++    ):
++        for i in range(len(local_tokens) - 1):
++            count_token = local_tokens[i]
++            unit_idx = i + 1
++            while (
++                unit_idx < len(local_tokens)
++                and local_tokens[unit_idx] in STEP_UNIT_MODIFIERS | {"more"}
++            ):
++                unit_idx += 1
++            if unit_idx >= len(local_tokens):
++                continue
++            if local_tokens[unit_idx] not in {"step", "steps"}:
++                continue
++            if count_token.isdigit() and int(count_token) >= 1:
++                slots["repeat_count"] = int(count_token)
++                break
++            if count_token in NUMBER_WORD_TO_INT:
++                slots["repeat_count"] = NUMBER_WORD_TO_INT[count_token]
++                break
+ 
+     return slots
+ 
+ 
+-def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Iterable[str]] = None) -> List[MotionEvent]:
++def _parts_hint_from_event(verb: str, slots: Dict[str, Any]) -> List[str]:
++    """Refine a verb prior with an explicitly stated effector and laterality.
++
++    The shared verb map remains the fallback. Explicit anatomy normally narrows a
++    broad lexical prior; whole-body actions retain constitutive lower-body support.
++    Orientation is represented by ``lower`` in this legacy mask4 contract.
++    """
++
++    default = _canonical_parts_from_verb(verb)
++    effector = str(slots.get("effector") or "")
++    side = str(slots.get("side") or "")
++    if slots.get("named_t_pose") and verb in {"stand", "stand_up"}:
++        return ["spine", "lhand", "rhand", "lower"]
++    if slots.get("named_t_pose") and verb == "pose":
++        return ["spine", "lhand", "rhand"]
++    if verb == "look":
++        # Anatomy in ``look at/on <body part>`` locates the gaze target; it is
++        # not the limb executing the orientation event.
++        return default
++    if verb == "pace" and not effector:
++        return ["lower"]
++    if verb == "jump" and slots.get("jump_rope"):
++        return ["lhand", "rhand", "lower"]
++    if verb == "adjust" and slots.get("stance_context"):
++        return ["lower"]
++    if verb == "shake" and "body" in slots.get("body_parts", []):
++        return ["spine", "lhand", "rhand", "lower"]
++    if verb == "kick" and any(
++        part in {"foot", "knee", "leg"} for part in slots.get("body_parts", [])
++    ):
++        return ["lower"]
++    if (
++        verb == "check"
++        and slots.get("target_relation") in {"at", "on"}
++        and slots.get("target") in BODY_PART_CANONICAL.values()
++    ):
++        return ["lower"]
++    if verb == "climb" and slots.get("terrain") == "stairs" and not effector:
++        default = ["lower"]
++    if slots.get("passive_body_posture") and verb in {
++        "dash",
++        "jog",
++        "move",
++        "run",
++        "sidestep",
++        "step",
++        "walk",
++    }:
++        return default
++    if (
++        verb == "shift"
++        and slots.get("target_relation") == "to"
++        and slots.get("target") in {"foot", "knee", "leg"}
++    ):
++        return ["spine", "lower"]
++    if effector in {"hands", "arms"}:
++        desired = ["lhand", "rhand"]
++        if side == "left":
++            desired = ["lhand"]
++        elif side == "right":
++            desired = ["rhand"]
++        preserved: List[str] = []
++        if verb in {"crawl", "swim"} and "lower" in default:
++            preserved.append("lower")
++        elif verb in {"get_up", "sit", "stand", "stand_up"} or (
++            verb == "rest" and slots.get("target_relation") is None
++        ):
++            preserved.extend(part for part in default if part in {"spine", "lower"})
++        elif verb == "stretch" and any(
++            part in {"ankle", "foot", "knee", "leg"}
++            for part in slots.get("body_parts", [])
++        ):
++            preserved.append("lower")
++        if (
++            verb == "move"
++            and slots.get("target") in {"arm", "elbow", "forearm", "hand"}
++            and slots.get("target_side") in {"left", "right"}
++        ):
++            target_part = "lhand" if slots["target_side"] == "left" else "rhand"
++            if target_part not in desired:
++                desired.append(target_part)
++            desired = [part for part in ("lhand", "rhand") if part in desired]
++        return preserved + desired
++    if effector == "lower":
++        if (
++            slots.get("target_relation")
++            and slots.get("target") in {"ankle", "foot", "knee", "leg"}
++            and any(part in {"lhand", "rhand"} for part in default)
++            and "lower" not in default
++        ):
++            return default
++        return ["lower"]
++    if effector == "spine":
++        if verb in {"rotate", "turn", "twist"}:
++            return ["spine", "lower"]
++        return ["spine"]
++    return default
++
++
++def extract_motion_events(
++    record: ParsedTextLine,
++    *,
++    allowed_verbs: Optional[Iterable[str]] = None,
++    open_vocab: bool = False,
++) -> List[MotionEvent]:
+     """Extract ordered structured motion events from a parsed text record.
+ 
+     Candidate triggers are restricted by ``allowed_verbs``, pruned for attached
+@@ -1093,6 +2826,7 @@ def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Ite
+         record: Parsed caption and aligned normalized tokens.
+         allowed_verbs: Optional canonical-verb allow-list. ``None`` disables
+             filtering; an empty iterable returns no events.
++        open_vocab: Also accept POS-supported predicates outside ``verb2parts``.
+ 
+     Returns:
+         Events in trigger order. Global and trigger-local span endpoints are
+@@ -1106,8 +2840,33 @@ def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Ite
+     if not tokens:
+         tokens = [_normalize_surface_token(tok) for tok in re.findall(r"[A-Za-z0-9\-']+", record.caption.lower())]
+     tokens = [tok for tok in tokens if tok]
+-    triggers = _detect_trigger_candidates(tokens, record.pos_tags, allowed_verbs=allowed_verbs)
+-    triggers = _prune_attached_modifier_triggers(tokens, triggers)
++    caption_surfaces = [
++        _normalize_surface_token(tok)
++        for tok in re.findall(r"[A-Za-z0-9\-']+", record.caption)
++    ]
++    caption_word_matches = list(re.finditer(r"[A-Za-z0-9\-']+", record.caption))
++    if len(caption_surfaces) != len(tokens):
++        caption_surfaces = list(tokens)
++        caption_word_matches = []
++    triggers = _detect_trigger_candidates(
++        tokens,
++        record.pos_tags,
++        surface_tokens=caption_surfaces,
++        allowed_verbs=allowed_verbs,
++        open_vocab=open_vocab,
++    )
++    triggers = _add_static_configuration_candidates(
++        tokens,
++        triggers,
++        open_vocab=open_vocab,
++    )
++    triggers = _add_anaphoric_repeat_candidates(tokens, triggers)
++    triggers = _prune_contextual_trigger_candidates(
++        tokens,
++        triggers,
++        surface_tokens=caption_surfaces,
++        caption=record.caption,
++    )
+     if not triggers:
+         return []
+ 
+@@ -1118,12 +2877,63 @@ def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Ite
+         trig_idx = trig.trigger_idx
+         canonical_verb = trig.canonical_verb
+         extra_slots = trig.extra_slots
+-        next_trigger_idx = triggers[trig_ord + 1].trigger_idx if trig_ord + 1 < len(triggers) else -1
++        next_trigger_idx = (
++            int(triggers[trig_ord + 1].trigger_span_start)
++            if trig_ord + 1 < len(triggers)
++            else -1
++        )
+         start = _find_left_start(tokens, trig_idx, prev_trigger_idx=max(prev_trigger_idx, prev_end))
+         start = min(start, int(trig.trigger_span_start))
+         end = _find_right_end(tokens, trig_idx, next_trigger_idx)
+         end = _find_conservative_right_end(tokens, start, end, int(trig.trigger_span_end))
++        if next_trigger_idx >= 0:
++            next_candidate = triggers[trig_ord + 1]
++            next_predicate_idx = int(next_candidate.trigger_idx)
++            next_surface = caption_surfaces[next_predicate_idx]
++            body_subject_idx = next_predicate_idx - 1
++            if (
++                (
++                    next_surface.endswith(("ing", "ed"))
++                    or next_surface == "bent"
++                )
++                and body_subject_idx > int(trig.trigger_span_end)
++                and tokens[body_subject_idx] in BODY_PART_CANONICAL
++            ):
++                with_idx = next(
++                    (
++                        token_idx
++                        for token_idx in range(body_subject_idx - 1, int(trig.trigger_span_end), -1)
++                        if tokens[token_idx] == "with"
++                    ),
++                    None,
++                )
++                if with_idx is not None:
++                    # ``spread legs with arms sweeping`` gives the arm noun
++                    # phrase to the following reduced clause, not to spread.
++                    end = min(end, with_idx - 1)
++        if caption_word_matches and next_trigger_idx >= 0:
++            raw_between = record.caption[
++                caption_word_matches[trig_idx].end() : caption_word_matches[next_trigger_idx].start()
++            ]
++            comma_offset = raw_between.find(",")
++            if comma_offset >= 0:
++                comma_pos = caption_word_matches[trig_idx].end() + comma_offset
++                word_before_comma = max(
++                    (
++                        word_idx
++                        for word_idx, match in enumerate(caption_word_matches)
++                        if match.end() <= comma_pos
++                    ),
++                    default=trig_idx,
++                )
++                end = min(end, word_before_comma)
+         local_tokens, local_start, local_end = _trim_span_with_bounds(tokens, start, end)
++        protected_start = int(trig.trigger_span_start)
++        protected_end = int(trig.trigger_span_end)
++        if local_tokens and (local_start > protected_start or local_end < protected_end):
++            local_start = min(local_start, protected_start)
++            local_end = max(local_end, protected_end)
++            local_tokens = list(tokens[local_start : local_end + 1])
+         if not local_tokens:
+             local_tokens = [canonical_verb]
+             local_start = trig_idx
+@@ -1138,7 +2948,573 @@ def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Ite
+         if events:
+             gap = tokens[prev_trigger_idx + 1 : trig_idx]
+             relation_to_prev = _relation_from_gap(gap)
++            predicate_span_start = int(trig.trigger_span_start)
++            participial_predicate = (
++                predicate_span_start == trig_idx
++                and caption_surfaces[trig_idx].endswith("ing")
++            ) or (
++                predicate_span_start < trig_idx
++                and caption_surfaces[predicate_span_start].endswith("ing")
++            )
++            if relation_to_prev is None and caption_word_matches:
++                raw_gap = record.caption[
++                    caption_word_matches[prev_trigger_idx].end() : caption_word_matches[trig_idx].start()
++                ]
++                comma_tail = raw_gap.rsplit(",", 1)[-1]
++                previous_surface = caption_surfaces[prev_trigger_idx]
++                if (
++                    "," in raw_gap
++                    and prev_trigger_idx == 0
++                    and previous_surface.endswith("ing")
++                    and any(token in PEOPLE_WORDS for token in gap)
++                    and not any(
++                        token in {"after", "before", "then", "while", "whilst"}
++                        for token in gap
++                    )
++                ):
++                    # An initial reduced participial clause supplies background
++                    # overlap for the following explicit-subject main clause.
++                    relation_to_prev = "parallel"
++                elif (
++                    "," in raw_gap
++                    and participial_predicate
++                    and previous_surface.endswith(("ing", "ed"))
++                    and extra_slots.get("body_part_subject")
++                    and events[-1].slots.get("body_part_subject")
++                    and not any(
++                        token in {"after", "before", "then", "while", "whilst"}
++                        for token in gap
++                    )
++                ):
++                    relation_to_prev = "parallel"
++                elif "," in raw_gap and not re.search(r"[A-Za-z]", comma_tail):
++                    current_surface = caption_surfaces[trig_idx]
++                    if participial_predicate:
++                        relation_to_prev = "parallel"
++                    elif (
++                        events[-1].verb not in {"kneel", "lie", "pose", "sit", "squat", "stand"}
++                        and not (
++                            events[-1].verb in {"dash", "jog", "run", "step", "walk"}
++                            and canonical_verb in {
++                                "bring",
++                                "gesture",
++                                "lift",
++                                "point",
++                                "raise",
++                                "wave",
++                            }
++                        )
++                        and not (
++                            events[-1].verb in {
++                                "bring",
++                                "gesture",
++                                "lift",
++                                "lower",
++                                "move",
++                                "point",
++                                "raise",
++                                "spread",
++                                "wave",
++                            }
++                            and canonical_verb in {
++                                "bring",
++                                "gesture",
++                                "lift",
++                                "lower",
++                                "move",
++                                "point",
++                                "raise",
++                                "spread",
++                                "wave",
++                            }
++                        )
++                    ):
++                        relation_to_prev = "seq"
++                elif (
++                    "," in raw_gap
++                    and canonical_verb == "turn"
++                    and predicate_span_start < trig_idx
++                    and _open_vocab_verb_lemma(tokens[predicate_span_start])
++                    in {"do", "make", "perform"}
++                ):
++                    relation_to_prev = "seq"
++                elif re.search(
++                    r",\s*(?:(?:and|then)\s+)*(?:begins?|lets?|starts?)\b",
++                    raw_gap,
++                    flags=re.IGNORECASE,
++                ):
++                    relation_to_prev = "seq"
++            if any(
++                local_tokens[i : i + 3] == ["at", "the", "same"]
++                and i + 3 < len(local_tokens)
++                and local_tokens[i + 3] == "time"
++                for i in range(max(0, len(local_tokens) - 3))
++            ) or any(
++                local_tokens[i : i + 3] == ["at", "same", "time"]
++                for i in range(max(0, len(local_tokens) - 2))
++            ):
++                relation_to_prev = "parallel"
++            if len(local_tokens) >= 3 and local_tokens[-3:] == ["in", "the", "process"]:
++                relation_to_prev = "parallel"
++            if canonical_verb == "lead" and caption_surfaces[trig_idx].endswith("ing"):
++                relation_to_prev = "parallel"
++            if (
++                relation_to_prev is None
++                and participial_predicate
++                and not any(tok in AUX_WORDS for tok in gap)
++                and not any(tok in {"and", "or"} for tok in gap)
++                and not any(
++                    gap[i : i + 2] == ["as", "if"]
++                    for i in range(max(0, len(gap) - 1))
++                )
++                and not any(tok in PEOPLE_WORDS or tok in {"he", "she", "they"} for tok in gap)
++            ):
++                relation_to_prev = "parallel"
++            if extra_slots.get("static_configuration") and "with" in gap:
++                relation_to_prev = "parallel"
++            if extra_slots.get("body_part_subject") and "with" in gap:
++                relation_to_prev = "parallel"
++            if (
++                relation_to_prev is None
++                and extra_slots.get("body_part_subject")
++                and events[-1].slots.get("body_part_subject")
++                and events[-1].relation_to_prev == "parallel"
++                and "and" in gap
++            ):
++                # ``with arms bent and forearms pointed`` shares one enclosing
++                # reduced-clause overlap scope.
++                relation_to_prev = "parallel"
++            if extra_slots.get("posture_complement") and any(
++                tok in {"from", "in"} for tok in gap
++            ):
++                relation_to_prev = "parallel"
++            if extra_slots.get("purpose_pose") and relation_to_prev is None:
++                relation_to_prev = "seq"
++            if (
++                relation_to_prev is None
++                and canonical_verb == "hold"
++                and caption_surfaces[trig_idx] in {"held", "holding"}
++                and "with" in gap
++            ):
++                relation_to_prev = "parallel"
++            if (
++                relation_to_prev is None
++                and canonical_verb in {"close", "grasp", "open"}
++                and any(
++                    gap[i : i + 2] == ["as", "if"]
++                    for i in range(max(0, len(gap) - 1))
++                )
++                and any(part in {"lhand", "rhand"} for part in events[-1].parts_hint)
++            ):
++                relation_to_prev = "parallel"
++            if (
++                extra_slots.get("static_configuration")
++                and relation_to_prev is None
++                and events[-1].slots.get("static_configuration")
++                and events[-1].relation_to_prev == "parallel"
++            ):
++                relation_to_prev = "parallel"
++            if extra_slots.get("anaphoric_repeat") and relation_to_prev is None:
++                relation_to_prev = "seq"
++            if extra_slots.get("elliptical_followed_by"):
++                relation_to_prev = "after"
++            if (
++                relation_to_prev is None
++                and "with" in gap
++                and "still" in gap
++                and any(event.verb == canonical_verb for event in events)
++            ):
++                relation_to_prev = "parallel"
++            if relation_to_prev is None and "and" in gap:
++                previous_verb = events[-1].verb
++                manipulation_transition = (
++                    previous_verb in {"grab", "pick", "pick_up"}
++                    and canonical_verb in {"drop", "place", "put", "put_away", "set"}
++                )
++                orientation_to_locomotion = (
++                    previous_verb in {"face", "orient", "pivot", "rotate", "spin", "turn"}
++                    and (
++                        canonical_verb in {"dash", "jog", "run", "sidestep", "walk"}
++                        or (
++                            previous_verb == "pivot"
++                            and canonical_verb == "step"
++                            and "more" in gap
++                        )
++                    )
++                    and not (
++                        caption_surfaces[prev_trigger_idx].endswith("ing")
++                        and caption_surfaces[trig_idx].endswith("ing")
++                    )
++                )
++                locomotion_to_posture = (
++                    previous_verb in {"dash", "jog", "move", "run", "sidestep", "step", "walk"}
++                    and canonical_verb in {"crouch", "get_up", "kneel", "lie", "sit", "squat", "stand", "stand_up", "stop"}
++                )
++                completed_posture_to_locomotion = (
++                    canonical_verb in {"dash", "jog", "run", "step", "walk"}
++                    and (
++                        previous_verb in {"get_up", "stand_up"}
++                        or (
++                            previous_verb in {"crouch", "squat"}
++                            and events[-1].slots.get("direction") == "down"
++                        )
++                    )
++                )
++                orientation_state_change = (
++                    previous_verb in {"face", "orient"}
++                    and canonical_verb in {"pivot", "rotate", "spin", "turn"}
++                )
++                if (
++                    manipulation_transition
++                    or orientation_to_locomotion
++                    or locomotion_to_posture
++                    or completed_posture_to_locomotion
++                    or orientation_state_change
++                ):
++                    relation_to_prev = "seq"
++            if (
++                relation_to_prev is None
++                and gap
++                and caption_surfaces[prev_trigger_idx].endswith("s")
++                and caption_surfaces[trig_idx].endswith("s")
++                and (
++                    not caption_word_matches
++                    or ","
++                    not in record.caption[
++                        caption_word_matches[prev_trigger_idx].end() :
++                        caption_word_matches[trig_idx].start()
++                    ]
++                )
++                and not any(
++                    token in EXPLICIT_RELATION_TOKENS
++                    or token in AUX_WORDS
++                    or token in PEOPLE_WORDS
++                    or token in BODY_PART_CANONICAL
++                    or token in {"he", "she", "they"}
++                    for token in gap
++                )
++            ):
++                # Malformed run-on captions sometimes list successive finite
++                # predicates without punctuation or a coordinator.
++                relation_to_prev = "seq"
++            if relation_to_prev is None:
++                right_tail = list(tokens[trig_idx + 1 : trig_idx + 6])
++                if "after" in right_tail and any(
++                    tok in {"instant", "moment", "second"}
++                    for tok in right_tail[right_tail.index("after") + 1 :]
++                ):
++                    relation_to_prev = "after"
+         slots = _extract_slots(local_tokens, extra_slots=extra_slots)
++        if (
++            canonical_verb in {"bring", "move", "place", "put", "set"}
++            and "effector" not in slots
++            and slots.get("target_relation")
++            and slots.get("target") in BODY_PART_CANONICAL.values()
++        ):
++            # Deduplicated canonical anatomy cannot distinguish a same-kind
++            # source and target (``left hand to right hand``). Recover an
++            # effector only when the same anatomy is explicit on both sides of
++            # the matched relation phrase; other target-only anatomy stays out.
++            relation_start = next(
++                (
++                    idx
++                    for pattern, relation_name in RELATION_PATTERNS
++                    if relation_name == slots["target_relation"]
++                    for idx in range(len(local_tokens) - len(pattern) + 1)
++                    if tuple(local_tokens[idx : idx + len(pattern)]) == pattern
++                ),
++                None,
++            )
++            if relation_start is not None:
++                source_parts = [
++                    BODY_PART_CANONICAL[token]
++                    for token in local_tokens[:relation_start]
++                    if token in BODY_PART_CANONICAL
++                ]
++                target_parts = [
++                    BODY_PART_CANONICAL[token]
++                    for token in local_tokens[relation_start + 1 :]
++                    if token in BODY_PART_CANONICAL
++                ]
++                shared_target = str(slots["target"])
++                if shared_target in source_parts and shared_target in target_parts:
++                    if shared_target == "hand":
++                        slots["effector"] = "hands"
++                    elif shared_target in {"arm", "elbow"}:
++                        slots["effector"] = "arms"
++                    elif shared_target in {"foot", "knee", "leg"}:
++                        slots["effector"] = "lower"
++                    elif shared_target in {"chest", "hip", "torso", "waist"}:
++                        slots["effector"] = "spine"
++        if (
++            relation_to_prev == "parallel"
++            and participial_predicate
++            and not slots.get("body_parts")
++            and events
++            and events[-1].slots.get("body_part_subject")
++            and canonical_verb in {"rotate", "turn", "twist"}
++        ):
++            # A directly attached bare participle inherits the anatomy subject
++            # of the preceding reduced clause.
++            for key in ("body_parts", "effector", "side"):
++                if key in events[-1].slots:
++                    slots[key] = events[-1].slots[key]
++        if canonical_verb in {"brush", "remove", "wipe"} and "off" in local_tokens:
++            off_idx = local_tokens.index("off")
++            if any(token in BODY_PART_CANONICAL for token in local_tokens[off_idx + 1 :]):
++                # In ``brush something off the knee``, anatomy after ``off`` is
++                # the contacted target; hands remain the implicit effector.
++                slots["effector"] = "hands"
++                target_token = next(
++                    token
++                    for token in local_tokens[off_idx + 1 :]
++                    if token in BODY_PART_CANONICAL
++                )
++                slots["target_relation"] = "off"
++                slots["target"] = BODY_PART_CANONICAL[target_token]
++                effector_side = None
++                for side_idx, token in enumerate(local_tokens):
++                    if token not in {"left", "right"} or not any(
++                        body_token in {"arm", "arms", "hand", "hands"}
++                        for body_token in local_tokens[side_idx + 1 : side_idx + 3]
++                    ):
++                        continue
++                    if side_idx < off_idx or any(
++                        carrier in {"use", "using", "with"}
++                        for carrier in local_tokens[off_idx + 1 : side_idx]
++                    ):
++                        effector_side = token
++                        break
++                if effector_side is None:
++                    slots.pop("side", None)
++                else:
++                    slots["side"] = effector_side
++        if canonical_verb in {"bring", "move"}:
++            trigger_local_idx = trig_idx - local_start
++            after_trigger = local_tokens[trigger_local_idx + 1 :]
++            first_argument = next(
++                (token for token in after_trigger if token not in STOPWORDS),
++                None,
++            )
++            object_pronoun = first_argument in {
++                "it",
++                "item",
++                "object",
++                "something",
++                "them",
++                "thing",
++            }
++            if object_pronoun and canonical_verb == "move":
++                comparison_idx = next(
++                    (
++                        idx
++                        for idx in range(len(local_tokens) - 1)
++                        if local_tokens[idx : idx + 2] == ["to", "match"]
++                    ),
++                    None,
++                )
++                if comparison_idx is not None:
++                    before_reference = local_tokens[:comparison_idx]
++                    reference_parts = [
++                        BODY_PART_CANONICAL[token]
++                        for token in local_tokens[comparison_idx + 2 :]
++                        if token in BODY_PART_CANONICAL
++                    ]
++                    if reference_parts and not any(
++                        token in BODY_PART_CANONICAL for token in before_reference
++                    ):
++                        slots["target_relation"] = "comparison"
++                        slots["target"] = reference_parts[0]
++                        reference_side = next(
++                            (
++                                local_tokens[idx - 1]
++                                for idx in range(comparison_idx + 2, len(local_tokens))
++                                if local_tokens[idx] in BODY_PART_CANONICAL
++                                and idx > 0
++                                and local_tokens[idx - 1] in {"left", "right"}
++                            ),
++                            None,
++                        )
++                        if reference_side is not None:
++                            slots["target_side"] = reference_side
++                        slots.pop("side", None)
++            target_part = (
++                str(slots.get("target") or "")
++                if slots.get("target_relation")
++                else ""
++            )
++            has_non_target_body_part = any(
++                str(part) != target_part for part in slots.get("body_parts", [])
++            )
++            if object_pronoun and not has_non_target_body_part:
++                slots["effector"] = "arms"
++                if not events:
++                    nearby_start = max(0, trig_idx - 12)
++                    for token_idx in range(trig_idx - 1, nearby_start - 1, -1):
++                        if tokens[token_idx] in EXPLICIT_RELATION_TOKENS:
++                            nearby_start = token_idx + 1
++                            break
++                    nearby_left = list(tokens[nearby_start:trig_idx])
++                    for body_idx in range(len(nearby_left) - 1, -1, -1):
++                        if nearby_left[body_idx] not in {"arm", "arms", "hand", "hands"}:
++                            continue
++                        if body_idx > 0 and nearby_left[body_idx - 1] in {"left", "right"}:
++                            slots["side"] = nearby_left[body_idx - 1]
++                        break
++        if canonical_verb == "jump" and "rope" in local_tokens:
++            slots["jump_rope"] = True
++        if canonical_verb == "adjust" and "stance" in local_tokens:
++            slots["stance_context"] = True
++        if events and "side" not in slots and canonical_verb in {
++            "bring",
++            "drop",
++            "extend",
++            "hold",
++            "lift",
++            "lower",
++            "move",
++            "put",
++            "raise",
++        }:
++            nearby = list(tokens[max(0, trig_idx - 4) : trig_idx])
++            mentions_upper_limb = any(
++                tok in {"arm", "arms", "hand", "hands"} for tok in nearby
++            ) or any(
++                part in {"arm", "hand"} for part in slots.get("body_parts", [])
++            )
++            if mentions_upper_limb:
++                current_surface_tail = caption_surfaces[trig_idx + 1 : trig_idx + 5]
++                current_plural_upper = any(
++                    tok in {"arms", "hands"} for tok in current_surface_tail
++                )
++                nearby_side = None
++                if not current_plural_upper and not any(
++                    tok in {"after", "before", "while", "whilst"} for tok in nearby
++                ):
++                    nearby_side = next(
++                        (
++                            nearby[j]
++                            for j in range(len(nearby) - 1)
++                            if nearby[j] in {"left", "right"}
++                            and nearby[j + 1] in {"arm", "arms", "hand", "hands"}
++                        ),
++                        None,
++                    )
++                if nearby_side is not None:
++                    slots["side"] = nearby_side
++                    slots.setdefault("effector", "arms")
++                same_action = next(
++                    (event for event in reversed(events) if event.verb == canonical_verb),
++                    None,
++                )
++                if nearby_side is None and same_action is not None:
++                    prior_hands = [
++                        part for part in same_action.parts_hint if part in {"lhand", "rhand"}
++                    ]
++                    if len(prior_hands) == 1:
++                        slots["side"] = "left" if prior_hands[0] == "lhand" else "right"
++                        slots.setdefault("effector", "arms")
++        if canonical_verb == "climb" and any(
++            tok in {"step", "steps"} for tok in local_tokens
++        ):
++            slots["terrain"] = "stairs"
++        if "repeat_count" not in slots:
++            for local_idx in range(len(local_tokens) - 1):
++                count_token = local_tokens[local_idx]
++                verb_idx = local_idx + 1
++                while (
++                    verb_idx < len(local_tokens)
++                    and local_tokens[verb_idx] in STEP_UNIT_MODIFIERS | {"more"}
++                ):
++                    verb_idx += 1
++                if verb_idx >= len(local_tokens):
++                    continue
++                if local_tokens[verb_idx] != canonical_verb:
++                    continue
++                if count_token.isdigit() and int(count_token) >= 1:
++                    slots["repeat_count"] = int(count_token)
++                    break
++                if count_token in NUMBER_WORD_TO_INT:
++                    slots["repeat_count"] = NUMBER_WORD_TO_INT[count_token]
++                    break
++        parts_hint = _parts_hint_from_event(canonical_verb, slots)
++        if events and extra_slots.get("anaphoric_repeat"):
++            source_event = next(
++                (event for event in reversed(events) if event.verb == canonical_verb),
++                events[-1],
++            )
++            parts_hint = list(source_event.parts_hint)
++            if any(tok in {"left", "right"} for tok in local_tokens) and any(
++                part in {"lhand", "rhand"} for part in parts_hint
++            ):
++                requested = "lhand" if "left" in local_tokens else "rhand"
++                parts_hint = [
++                    part for part in parts_hint if part not in {"lhand", "rhand"}
++                ] + [requested]
++            elif "other" in local_tokens:
++                if parts_hint == ["lhand"]:
++                    parts_hint = ["rhand"]
++                elif parts_hint == ["rhand"]:
++                    parts_hint = ["lhand"]
++        elif events and canonical_verb == "stop":
++            stopped_verb = None
++            if trig_idx + 1 < len(tokens):
++                stopped_verb = _heuristic_verb_lemma(tokens[trig_idx + 1])
++            source_event = next(
++                (
++                    event
++                    for event in reversed(events)
++                    if stopped_verb is not None and event.verb == stopped_verb
++                ),
++                events[-1],
++            )
++            if source_event.parts_hint:
++                parts_hint = list(source_event.parts_hint)
++        elif events and not slots.get("body_parts") and events[-1].verb == canonical_verb:
++            parts_hint = list(events[-1].parts_hint)
++        elif events and any(tok in {"it", "one", "that", "them"} for tok in local_tokens):
++            current_hands = [part for part in parts_hint if part in {"lhand", "rhand"}]
++            prior_hands = [part for part in events[-1].parts_hint if part in {"lhand", "rhand"}]
++            receiver_side = events[-1].slots.get("target_side")
++            if slots.get("target_side") in {"left", "right"}:
++                # The current transfer already combines its source effector and
++                # explicitly named receiver; do not narrow it back to the source.
++                pass
++            elif (
++                canonical_verb in {"drop", "place", "put", "put_away", "set"}
++                and receiver_side in {"left", "right"}
++            ):
++                receiver_part = "lhand" if receiver_side == "left" else "rhand"
++                parts_hint = [
++                    part for part in parts_hint if part not in {"lhand", "rhand"}
++                ] + [receiver_part]
++            elif len(current_hands) == 2 and len(prior_hands) == 1:
++                parts_hint = [
++                    part for part in parts_hint if part not in {"lhand", "rhand"}
++                ] + prior_hands
++                slots["side"] = "left" if prior_hands[0] == "lhand" else "right"
++            elif "one" in local_tokens and set(events[-1].parts_hint) == {"lower"}:
++                parts_hint = ["lower"]
++        if (
++            canonical_verb == "rock"
++            and any(tok in {"it", "them"} for tok in local_tokens)
++            and events
++        ):
++            prior_hands = [
++                part for part in events[-1].parts_hint if part in {"lhand", "rhand"}
++            ]
++            if prior_hands:
++                parts_hint = prior_hands
++        if (
++            events
++            and canonical_verb in {"separate", "wave"}
++            and not slots.get("body_parts")
++        ):
++            prior_hands = [
++                part for part in events[-1].parts_hint if part in {"lhand", "rhand"}
++            ]
++            if prior_hands:
++                parts_hint = prior_hands
+         events.append(
+             MotionEvent(
+                 verb=canonical_verb,
+@@ -1146,7 +3522,7 @@ def extract_motion_events(record: ParsedTextLine, *, allowed_verbs: Optional[Ite
+                 trigger_idx=int(trig_idx),
+                 local_text=" ".join(local_tokens),
+                 modifier_text=" ".join(modifier_tokens),
+-                parts_hint=_canonical_parts_from_verb(canonical_verb),
++                parts_hint=parts_hint,
+                 relation_to_prev=relation_to_prev,
+                 local_start=int(local_start),
+                 local_end=int(local_end),
+@@ -1166,8 +3542,10 @@ def parse_motion_text_events(
+     file_id: Optional[str] = None,
+     line_idx: Optional[int] = None,
+     allowed_verbs: Optional[Iterable[str]] = None,
++    open_vocab: bool = False,
++    use_caption_nlp: bool = False,
+ ) -> Tuple[ParsedTextLine, List[MotionEvent]]:
+-    """Parse one text record and extract its supported motion events.
++    """Parse one text record and extract its motion events.
+ 
+     Args:
+         raw_line: HumanML3D-style text record or caption-only string.
+@@ -1175,6 +3553,10 @@ def parse_motion_text_events(
+         line_idx: Optional zero-based source-line index retained in the record.
+         allowed_verbs: Optional canonical-verb allow-list. ``None`` allows every
+             verb in ``verb2parts``; an empty iterable allows none.
++        open_vocab: Accept POS-supported predicates outside ``verb2parts``. An
++            explicit ``allowed_verbs`` still takes precedence.
++        use_caption_nlp: Reprocess the caption locally instead of trusting a
++            provided HumanML3D lemma/POS sequence.
+ 
+     Returns:
+         ``(record, events)`` where ``record`` preserves text/token metadata and
+@@ -1182,8 +3564,13 @@ def parse_motion_text_events(
+         performed.
+     """
+ 
+-    record = parse_text_line(raw_line, file_id=file_id, line_idx=line_idx)
+-    events = extract_motion_events(record, allowed_verbs=allowed_verbs)
++    record = parse_text_line(
++        raw_line,
++        file_id=file_id,
++        line_idx=line_idx,
++        use_caption_nlp=use_caption_nlp,
++    )
++    events = extract_motion_events(record, allowed_verbs=allowed_verbs, open_vocab=open_vocab)
+     return record, events
+ 
+ 
+@@ -1192,6 +3579,8 @@ def iter_text_lines(
+     *,
+     file_id: Optional[str] = None,
+     allowed_verbs: Optional[Iterable[str]] = None,
++    open_vocab: bool = False,
++    use_caption_nlp: bool = False,
+ ) -> Iterable[Tuple[ParsedTextLine, List[MotionEvent]]]:
+     """Yield parsed records and events for each nonblank source line.
+ 
+@@ -1203,4 +3592,11 @@ def iter_text_lines(
+     for idx, raw in enumerate(lines):
+         if not raw.strip():
+             continue
+-        yield parse_motion_text_events(raw, file_id=file_id, line_idx=idx, allowed_verbs=allowed_verbs)
++        yield parse_motion_text_events(
++            raw,
++            file_id=file_id,
++            line_idx=idx,
++            allowed_verbs=allowed_verbs,
++            open_vocab=open_vocab,
++            use_caption_nlp=use_caption_nlp,
++        )

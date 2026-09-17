@@ -1,0 +1,104 @@
+{
+  "annotator_visibility": [
+    "schema_version",
+    "record_id",
+    "caption"
+  ],
+  "assignments": [
+    {
+      "record_id": "humanml3d:v1:000331:l000",
+      "stratum": "anatomy_role"
+    },
+    {
+      "record_id": "humanml3d:v1:001692:l000",
+      "stratum": "supplementary_participle"
+    },
+    {
+      "record_id": "humanml3d:v1:008098:l001",
+      "stratum": "light_carrier"
+    },
+    {
+      "record_id": "humanml3d:v1:008740:l001",
+      "stratum": "content_verb"
+    },
+    {
+      "record_id": "humanml3d:v1:007960:l000",
+      "stratum": "supplementary_participle"
+    },
+    {
+      "record_id": "humanml3d:v1:011011:l002",
+      "stratum": "modifier_scope"
+    },
+    {
+      "record_id": "humanml3d:v1:005963:l001",
+      "stratum": "content_verb"
+    },
+    {
+      "record_id": "humanml3d:v1:008429:l002",
+      "stratum": "light_carrier"
+    },
+    {
+      "record_id": "humanml3d:v1:000800:l000",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:012355:l002",
+      "stratum": "content_verb"
+    },
+    {
+      "record_id": "humanml3d:v1:010597:l000",
+      "stratum": "supplementary_participle"
+    },
+    {
+      "record_id": "humanml3d:v1:003311:l001",
+      "stratum": "light_carrier"
+    },
+    {
+      "record_id": "humanml3d:v1:004630:l002",
+      "stratum": "anatomy_role"
+    },
+    {
+      "record_id": "humanml3d:v1:014498:l001",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:014030:l000",
+      "stratum": "anatomy_role"
+    },
+    {
+      "record_id": "humanml3d:v1:001067:l002",
+      "stratum": "supplementary_participle"
+    },
+    {
+      "record_id": "humanml3d:v1:002253:l001",
+      "stratum": "light_carrier"
+    },
+    {
+      "record_id": "humanml3d:v1:000367:l002",
+      "stratum": "modifier_scope"
+    },
+    {
+      "record_id": "humanml3d:v1:001136:l002",
+      "stratum": "content_verb"
+    },
+    {
+      "record_id": "humanml3d:v1:000449:l001",
+      "stratum": "modifier_scope"
+    }
+  ],
+  "mirror_ids_excluded": true,
+  "pilot": "pilot_002",
+  "prior_adjudicated_ids_excluded": true,
+  "purpose": "prompt_tuning_pilot_for_training_label_quality",
+  "records": 20,
+  "schema_version": "text_event_gold.training_audit.v0.1",
+  "seed": 20260919,
+  "stratum_counts": {
+    "anatomy_role": 3,
+    "content_verb": 4,
+    "light_carrier": 4,
+    "modifier_scope": 3,
+    "supplementary_participle": 4,
+    "uniform": 2
+  }
+}

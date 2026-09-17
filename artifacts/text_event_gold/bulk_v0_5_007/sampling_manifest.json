@@ -1,0 +1,82 @@
+{
+  "schema_version": "text_event_gold.targeted_manifest.v1",
+  "wave": 7,
+  "sample_size": 24,
+  "policy": "eight predeclared counterexample strata, three unique prior-unseen records per stratum; strata interleaved one-per-shard",
+  "parser_source_sha256": "46042bebe9f0e93331c885abf8aaf5da7813249c9ad1bb3abe357f6fd17ee200",
+  "part_assign_source_sha256": "c9124f1391e0cf986aca7cbf07dbc351bd8068c4d5f1c80619f9c9fb4e4bc678",
+  "categories": {
+    "take_action": [
+      "humanml3d:v1:M003811:l000",
+      "humanml3d:v1:M009362:l000",
+      "humanml3d:v1:M010789:l001"
+    ],
+    "motion_carrier": [
+      "humanml3d:v1:M001343:l001",
+      "humanml3d:v1:003663:l001",
+      "humanml3d:v1:005180:l002"
+    ],
+    "seat_context": [
+      "humanml3d:v1:M009043:l002",
+      "humanml3d:v1:007946:l002",
+      "humanml3d:v1:007198:l002"
+    ],
+    "separate_form": [
+      "humanml3d:v1:005505:l000",
+      "humanml3d:v1:009039:l002",
+      "humanml3d:v1:M008871:l001"
+    ],
+    "target_effector": [
+      "humanml3d:v1:002285:l002",
+      "humanml3d:v1:008962:l002",
+      "humanml3d:v1:005306:l002"
+    ],
+    "t_pose": [
+      "humanml3d:v1:M004086:l002",
+      "humanml3d:v1:001365:l002",
+      "humanml3d:v1:009449:l000"
+    ],
+    "orient_step": [
+      "humanml3d:v1:M007657:l001",
+      "humanml3d:v1:003210:l002",
+      "humanml3d:v1:M005711:l002"
+    ],
+    "boundary_direction": [
+      "humanml3d:v1:000259:l002",
+      "humanml3d:v1:011696:l000",
+      "humanml3d:v1:008913:l002"
+    ]
+  },
+  "shards": {
+    "a": [
+      "humanml3d:v1:M003811:l000",
+      "humanml3d:v1:M001343:l001",
+      "humanml3d:v1:M009043:l002",
+      "humanml3d:v1:005505:l000",
+      "humanml3d:v1:002285:l002",
+      "humanml3d:v1:M004086:l002",
+      "humanml3d:v1:M007657:l001",
+      "humanml3d:v1:000259:l002"
+    ],
+    "b": [
+      "humanml3d:v1:M009362:l000",
+      "humanml3d:v1:003663:l001",
+      "humanml3d:v1:007946:l002",
+      "humanml3d:v1:009039:l002",
+      "humanml3d:v1:008962:l002",
+      "humanml3d:v1:001365:l002",
+      "humanml3d:v1:003210:l002",
+      "humanml3d:v1:011696:l000"
+    ],
+    "c": [
+      "humanml3d:v1:M010789:l001",
+      "humanml3d:v1:005180:l002",
+      "humanml3d:v1:007198:l002",
+      "humanml3d:v1:M008871:l001",
+      "humanml3d:v1:005306:l002",
+      "humanml3d:v1:009449:l000",
+      "humanml3d:v1:M005711:l002",
+      "humanml3d:v1:008913:l002"
+    ]
+  }
+}

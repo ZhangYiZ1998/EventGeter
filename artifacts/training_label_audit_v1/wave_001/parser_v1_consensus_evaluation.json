@@ -1,0 +1,565 @@
+{
+  "counts": {
+    "aligned_events": 134,
+    "part_set_exact_events": 123,
+    "records": 100,
+    "relation_exact_events": 112,
+    "repeat_exact_events": 133,
+    "verb_exact_records": 55
+  },
+  "mask_aware_counts": {
+    "aligned_events": 119,
+    "part_eligible_events": 118,
+    "part_set_exact_events": 109,
+    "relation_eligible_events": 109,
+    "relation_exact_events": 96,
+    "repeat_eligible_events": 119,
+    "repeat_exact_events": 118,
+    "verb_eligible_records": 75,
+    "verb_exact_records": 50
+  },
+  "mask_policy": {
+    "part_flags": [
+      "ambiguous_active_parts",
+      "ambiguous_body_part"
+    ],
+    "relation_flags": [
+      "ambiguous_relation",
+      "complex_relation_scope"
+    ],
+    "verb_record_flags": [
+      "ambiguous_eventhood",
+      "ambiguous_lemma"
+    ]
+  },
+  "verb_mismatches": [
+    {
+      "gold_verbs": [
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "take",
+        "stride"
+      ],
+      "record_id": "humanml3d:v1:009797:l001"
+    },
+    {
+      "gold_verbs": [
+        "raise",
+        "raise",
+        "raise",
+        "touch"
+      ],
+      "predicted_verbs": [
+        "raise",
+        "raise",
+        "appear",
+        "touch"
+      ],
+      "record_id": "humanml3d:v1:002674:l001"
+    },
+    {
+      "gold_verbs": [
+        "move"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:001622:l001"
+    },
+    {
+      "gold_verbs": [
+        "shake"
+      ],
+      "predicted_verbs": [
+        "look",
+        "shake"
+      ],
+      "record_id": "humanml3d:v1:010757:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "step"
+      ],
+      "record_id": "humanml3d:v1:010244:l000"
+    },
+    {
+      "gold_verbs": [
+        "move"
+      ],
+      "predicted_verbs": [
+        "move",
+        "move"
+      ],
+      "record_id": "humanml3d:v1:005875:l000"
+    },
+    {
+      "gold_verbs": [
+        "raise",
+        "return",
+        "return"
+      ],
+      "predicted_verbs": [
+        "raise",
+        "return"
+      ],
+      "record_id": "humanml3d:v1:009937:l002"
+    },
+    {
+      "gold_verbs": [
+        "stand",
+        "lift",
+        "lift"
+      ],
+      "predicted_verbs": [
+        "stand",
+        "lift",
+        "punch",
+        "lift",
+        "forwsrd",
+        "punch"
+      ],
+      "record_id": "humanml3d:v1:011690:l002"
+    },
+    {
+      "gold_verbs": [
+        "look",
+        "bounce",
+        "alternate"
+      ],
+      "predicted_verbs": [
+        "look",
+        "bounce",
+        "run",
+        "bounce"
+      ],
+      "record_id": "humanml3d:v1:007439:l002"
+    },
+    {
+      "gold_verbs": [
+        "warm_up"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:012665:l002"
+    },
+    {
+      "gold_verbs": [
+        "shift",
+        "gesture",
+        "stuff"
+      ],
+      "predicted_verbs": [
+        "shift",
+        "lift",
+        "gesture"
+      ],
+      "record_id": "humanml3d:v1:006323:l001"
+    },
+    {
+      "gold_verbs": [
+        "clap",
+        "move",
+        "move"
+      ],
+      "predicted_verbs": [
+        "dance",
+        "clap",
+        "move",
+        "move"
+      ],
+      "record_id": "humanml3d:v1:005404:l000"
+    },
+    {
+      "gold_verbs": [
+        "move",
+        "extend"
+      ],
+      "predicted_verbs": [
+        "preform",
+        "jumping_jack",
+        "move",
+        "extend",
+        "move"
+      ],
+      "record_id": "humanml3d:v1:001299:l002"
+    },
+    {
+      "gold_verbs": [
+        "run",
+        "stop",
+        "run"
+      ],
+      "predicted_verbs": [
+        "run",
+        "stride",
+        "stop",
+        "run",
+        "stride"
+      ],
+      "record_id": "humanml3d:v1:010048:l000"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "stop",
+        "pick_up",
+        "lift",
+        "set",
+        "turn",
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "pick_up",
+        "lift",
+        "set",
+        "turn"
+      ],
+      "record_id": "humanml3d:v1:002992:l002"
+    },
+    {
+      "gold_verbs": [
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "step"
+      ],
+      "record_id": "humanml3d:v1:006736:l002"
+    },
+    {
+      "gold_verbs": [
+        "join",
+        "throw"
+      ],
+      "predicted_verbs": [
+        "throw"
+      ],
+      "record_id": "humanml3d:v1:002661:l002"
+    },
+    {
+      "gold_verbs": [
+        "lean",
+        "lift",
+        "lift"
+      ],
+      "predicted_verbs": [
+        "lean",
+        "lift",
+        "repeat"
+      ],
+      "record_id": "humanml3d:v1:004009:l001"
+    },
+    {
+      "gold_verbs": [
+        "move",
+        "outstretch"
+      ],
+      "predicted_verbs": [
+        "move",
+        "outstretche"
+      ],
+      "record_id": "humanml3d:v1:005136:l000"
+    },
+    {
+      "gold_verbs": [
+        "double_over",
+        "laugh",
+        "gesture"
+      ],
+      "predicted_verbs": [
+        "laugh"
+      ],
+      "record_id": "humanml3d:v1:008430:l001"
+    },
+    {
+      "gold_verbs": [
+        "exercise"
+      ],
+      "predicted_verbs": [
+        "excersis"
+      ],
+      "record_id": "humanml3d:v1:001005:l001"
+    },
+    {
+      "gold_verbs": [
+        "split"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:004281:l001"
+    },
+    {
+      "gold_verbs": [
+        "run"
+      ],
+      "predicted_verbs": [
+        "run",
+        "perform"
+      ],
+      "record_id": "humanml3d:v1:005610:l000"
+    },
+    {
+      "gold_verbs": [
+        "reach",
+        "lift"
+      ],
+      "predicted_verbs": [
+        "reach",
+        "scoop",
+        "lift"
+      ],
+      "record_id": "humanml3d:v1:013487:l001"
+    },
+    {
+      "gold_verbs": [
+        "step",
+        "hold",
+        "throw"
+      ],
+      "predicted_verbs": [
+        "step",
+        "throw"
+      ],
+      "record_id": "humanml3d:v1:010097:l001"
+    },
+    {
+      "gold_verbs": [
+        "lean",
+        "swing"
+      ],
+      "predicted_verbs": [
+        "lean",
+        "swing",
+        "punch"
+      ],
+      "record_id": "humanml3d:v1:006953:l002"
+    },
+    {
+      "gold_verbs": [
+        "jump",
+        "lift"
+      ],
+      "predicted_verbs": [
+        "jump"
+      ],
+      "record_id": "humanml3d:v1:000856:l000"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "place",
+        "extend"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "place"
+      ],
+      "record_id": "humanml3d:v1:001922:l001"
+    },
+    {
+      "gold_verbs": [
+        "rotate"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:001054:l002"
+    },
+    {
+      "gold_verbs": [
+        "lift"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:011115:l000"
+    },
+    {
+      "gold_verbs": [
+        "creep"
+      ],
+      "predicted_verbs": [
+        "creep",
+        "walk"
+      ],
+      "record_id": "humanml3d:v1:012977:l002"
+    },
+    {
+      "gold_verbs": [
+        "jog",
+        "turn",
+        "jog",
+        "jog"
+      ],
+      "predicted_verbs": [
+        "jog",
+        "run",
+        "turn",
+        "jog",
+        "jog"
+      ],
+      "record_id": "humanml3d:v1:003286:l000"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "raise",
+        "block",
+        "raise",
+        "block"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "reverse",
+        "raise",
+        "block",
+        "raise",
+        "block"
+      ],
+      "record_id": "humanml3d:v1:007784:l000"
+    },
+    {
+      "gold_verbs": [
+        "stand",
+        "extend",
+        "climb",
+        "turn",
+        "walk",
+        "stop",
+        "hold"
+      ],
+      "predicted_verbs": [
+        "stand",
+        "climb",
+        "turn",
+        "walk",
+        "stop"
+      ],
+      "record_id": "humanml3d:v1:011840:l000"
+    },
+    {
+      "gold_verbs": [
+        "catwalk"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:003511:l001"
+    },
+    {
+      "gold_verbs": [
+        "roll",
+        "box",
+        "lift",
+        "push"
+      ],
+      "predicted_verbs": [
+        "roll",
+        "box",
+        "lift",
+        "celebrate",
+        "push"
+      ],
+      "record_id": "humanml3d:v1:013075:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "injure"
+      ],
+      "record_id": "humanml3d:v1:013933:l000"
+    },
+    {
+      "gold_verbs": [
+        "stand",
+        "bring",
+        "turn",
+        "keep"
+      ],
+      "predicted_verbs": [
+        "bring",
+        "turn",
+        "keep"
+      ],
+      "record_id": "humanml3d:v1:009975:l000"
+    },
+    {
+      "gold_verbs": [
+        "dance",
+        "hold",
+        "extend",
+        "turn",
+        "move"
+      ],
+      "predicted_verbs": [
+        "dance",
+        "extend",
+        "turn",
+        "move",
+        "dance"
+      ],
+      "record_id": "humanml3d:v1:003488:l001"
+    },
+    {
+      "gold_verbs": [
+        "raise",
+        "look"
+      ],
+      "predicted_verbs": [
+        "raise",
+        "look",
+        "check"
+      ],
+      "record_id": "humanml3d:v1:004079:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "high_five"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "give"
+      ],
+      "record_id": "humanml3d:v1:000177:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:005445:l001"
+    },
+    {
+      "gold_verbs": [
+        "kick"
+      ],
+      "predicted_verbs": [],
+      "record_id": "humanml3d:v1:000911:l001"
+    },
+    {
+      "gold_verbs": [
+        "stand",
+        "hold",
+        "punch"
+      ],
+      "predicted_verbs": [
+        "stand",
+        "punch"
+      ],
+      "record_id": "humanml3d:v1:011258:l001"
+    },
+    {
+      "gold_verbs": [
+        "walk",
+        "lead",
+        "scratch"
+      ],
+      "predicted_verbs": [
+        "walk",
+        "scrath"
+      ],
+      "record_id": "humanml3d:v1:011468:l002"
+    }
+  ]
+}

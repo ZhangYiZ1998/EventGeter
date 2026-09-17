@@ -1,0 +1,5 @@
+{"schema_version":"text_event_gold.pilot.v0.5","record_id":"humanml3d:v1:M007115:l000","caption":"person is walking in an s pattern"}
+{"schema_version":"text_event_gold.pilot.v0.5","record_id":"humanml3d:v1:012298:l001","caption":"a person paces across a room and has a seat."}
+{"schema_version":"text_event_gold.pilot.v0.5","record_id":"humanml3d:v1:001059:l002","caption":"a person walks to the right holding object on head."}
+{"schema_version":"text_event_gold.pilot.v0.5","record_id":"humanml3d:v1:M003600:l002","caption":"a man runs counter counterclockwise making a half circlethen turns and runs halfway back"}
+{"schema_version":"text_event_gold.pilot.v0.5","record_id":"humanml3d:v1:012551:l001","caption":"this person walks left then turns to walk back to the right."}

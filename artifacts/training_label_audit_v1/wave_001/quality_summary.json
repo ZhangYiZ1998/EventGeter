@@ -1,0 +1,44 @@
+{
+  "baseline_conflicts_resolved": 13,
+  "events": 243,
+  "mask_counts": {
+    "eventhood_eligible_events": 221,
+    "inventory_eligible_records": 75,
+    "local_text_eligible_events": 237,
+    "parts_eligible_events": 238,
+    "relation_eligible_events": 214,
+    "repeat_eligible_events": 215,
+    "verb_eligible_events": 211
+  },
+  "policy": {
+    "eventhood_mask_flags": [
+      "ambiguous_eventhood"
+    ],
+    "local_text_mask_flags": [
+      "ambiguous_local_text"
+    ],
+    "part_mask_flags": [
+      "ambiguous_active_parts",
+      "ambiguous_body_part"
+    ],
+    "relation_mask_flags": [
+      "ambiguous_relation",
+      "complex_relation_scope"
+    ],
+    "repeat_mask_flags": [
+      "ambiguous_eventhood",
+      "ambiguous_local_text"
+    ],
+    "verb_and_inventory_mask_flags": [
+      "ambiguous_eventhood",
+      "ambiguous_lemma"
+    ]
+  },
+  "provenance_counts": {
+    "double_annotated_adjudicated": 20,
+    "single_annotated_sample_reviewed": 20,
+    "single_annotated_unreviewed": 60
+  },
+  "records": 100,
+  "schema_version": "text_event_gold.training_quality.summary.v0.1"
+}

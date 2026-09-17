@@ -1,0 +1,58 @@
+{
+  "schema_version": "text_event_gold.sample_manifest.v1",
+  "seed": 20260907,
+  "sample_size": 40,
+  "policy": "uniform shuffled motion files; one eligible caption per motion; 4-40 whitespace tokens; unique normalized captions; excludes bulk_v0_5_001..005 record IDs",
+  "parser_source_sha256": "14ae1125fc8501f267441cef9369d5bf36f8fbbe1dc3bfc9ec8d1d19cc6ecb8e",
+  "part_assign_source_sha256": "c9124f1391e0cf986aca7cbf07dbc351bd8068c4d5f1c80619f9c9fb4e4bc678",
+  "shards": {
+    "a": [
+      "humanml3d:v1:001469:l001",
+      "humanml3d:v1:M001893:l000",
+      "humanml3d:v1:M012382:l002",
+      "humanml3d:v1:M003070:l001",
+      "humanml3d:v1:004364:l000",
+      "humanml3d:v1:008836:l002",
+      "humanml3d:v1:003607:l000",
+      "humanml3d:v1:M010570:l002",
+      "humanml3d:v1:M002613:l001",
+      "humanml3d:v1:M013319:l001"
+    ],
+    "b": [
+      "humanml3d:v1:M012562:l002",
+      "humanml3d:v1:M007780:l000",
+      "humanml3d:v1:M004666:l001",
+      "humanml3d:v1:005591:l000",
+      "humanml3d:v1:006640:l002",
+      "humanml3d:v1:M014298:l000",
+      "humanml3d:v1:M012156:l002",
+      "humanml3d:v1:013815:l000",
+      "humanml3d:v1:002080:l002",
+      "humanml3d:v1:M010617:l000"
+    ],
+    "c": [
+      "humanml3d:v1:001391:l000",
+      "humanml3d:v1:000726:l000",
+      "humanml3d:v1:007341:l001",
+      "humanml3d:v1:008446:l002",
+      "humanml3d:v1:002552:l002",
+      "humanml3d:v1:M011487:l001",
+      "humanml3d:v1:M001808:l000",
+      "humanml3d:v1:009977:l001",
+      "humanml3d:v1:M013851:l001",
+      "humanml3d:v1:M003268:l002"
+    ],
+    "d": [
+      "humanml3d:v1:001484:l001",
+      "humanml3d:v1:M000299:l002",
+      "humanml3d:v1:001818:l000",
+      "humanml3d:v1:M013471:l001",
+      "humanml3d:v1:M002892:l002",
+      "humanml3d:v1:012033:l002",
+      "humanml3d:v1:M002065:l001",
+      "humanml3d:v1:M011899:l002",
+      "humanml3d:v1:M006455:l002",
+      "humanml3d:v1:003225:l002"
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "annotator_visibility": [
+    "schema_version",
+    "record_id",
+    "caption"
+  ],
+  "assignments": [
+    {
+      "record_id": "humanml3d:v1:010878:l001",
+      "stratum": "umbrella_overlap"
+    },
+    {
+      "record_id": "humanml3d:v1:012186:l000",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:004396:l000",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:012981:l002",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:004985:l000",
+      "stratum": "parallel"
+    },
+    {
+      "record_id": "humanml3d:v1:002140:l000",
+      "stratum": "parallel"
+    },
+    {
+      "record_id": "humanml3d:v1:007867:l002",
+      "stratum": "coreference"
+    },
+    {
+      "record_id": "humanml3d:v1:012079:l001",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:010028:l000",
+      "stratum": "parallel"
+    },
+    {
+      "record_id": "humanml3d:v1:009865:l002",
+      "stratum": "coreference"
+    },
+    {
+      "record_id": "humanml3d:v1:014605:l001",
+      "stratum": "coreference"
+    },
+    {
+      "record_id": "humanml3d:v1:002747:l001",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:006048:l000",
+      "stratum": "no_event"
+    },
+    {
+      "record_id": "humanml3d:v1:014356:l001",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:002409:l002",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:004549:l000",
+      "stratum": "parallel"
+    },
+    {
+      "record_id": "humanml3d:v1:013127:l000",
+      "stratum": "no_event"
+    },
+    {
+      "record_id": "humanml3d:v1:004841:l001",
+      "stratum": "modifier_scope"
+    },
+    {
+      "record_id": "humanml3d:v1:009728:l002",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:002614:l000",
+      "stratum": "modifier_scope"
+    },
+    {
+      "record_id": "humanml3d:v1:003326:l001",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:008134:l001",
+      "stratum": "uniform"
+    },
+    {
+      "record_id": "humanml3d:v1:007721:l002",
+      "stratum": "diagnostic"
+    },
+    {
+      "record_id": "humanml3d:v1:013517:l001",
+      "stratum": "diagnostic"
+    }
+  ],
+  "mirror_ids_excluded": true,
+  "prior_adjudicated_ids_excluded": true,
+  "purpose": "prompt_tuning_pilot_for_training_label_quality",
+  "records": 24,
+  "schema_version": "text_event_gold.training_audit.v0.1",
+  "seed": 20260918,
+  "stratum_counts": {
+    "coreference": 3,
+    "diagnostic": 7,
+    "modifier_scope": 2,
+    "no_event": 2,
+    "parallel": 4,
+    "umbrella_overlap": 1,
+    "uniform": 5
+  }
+}
