@@ -171,6 +171,29 @@ Each `MotionEvent.to_dict()` contains:
 - `slots`: structured evidence when present, such as `side`, `manner`, `direction`, `body_parts`,
   `effector`, `target_relation`, `target`, `repeat_count`, or phrase-alias metadata.
 
+An attached action that describes how the core event is performed is retained in
+`slots.modifier_actions` instead of being emitted as a second event. For example,
+“moves the arms in a punching motion” keeps `move` as the core event and stores `punch` as:
+
+```json
+{
+  "verb": "punch",
+  "trigger_text": "punching",
+  "trigger_start": 8,
+  "trigger_end": 8,
+  "phrase_start": 6,
+  "phrase_end": 9,
+  "construction": "in_motion"
+}
+```
+
+The same field preserves counted gait units such as `stride` in “walks taking two strides”, using
+`construction="counted_gait_unit"`. A modifier action is not an independent event: it has no
+duration, relation, parallel membership, or body-part label of its own.
+
+Parser evidence provenance is available separately through `event.provenance_dict()` or
+`event.to_dict(include_provenance=True)`. Default `to_dict()` output remains semantic-only.
+
 Parallel actions are represented as separate events connected by
 `relation_to_prev="parallel"`; the parser does not combine two predicates into one event object.
 Repetition counts describe textual instructions (for example, “three times”), not observed cycles
@@ -266,7 +289,8 @@ Use the dedicated exporter when processing every text file rather than an ad hoc
 ```bash
 python tools/export_humanml3d_text_events.py \
   --texts-dir ../paper_code_release/datasets/HumanML3D/texts \
-  --output artifacts/humanml3d_text_events_v1/events.jsonl
+  --output events.jsonl \
+  --quality-output quality.jsonl
 ```
 
 The default full-corpus policy is `open_vocab=True` plus local caption processing. HumanML3D's
@@ -292,7 +316,19 @@ they are never silently discarded.
 
 The output is written atomically. Existing files are protected unless `--force` is supplied. The
 generated manifest records corpus/output fingerprints, parser source hashes, NLP backend details,
-settings, counts, and verb/relation distributions. See
+settings, counts, and verb/relation distributions. When `--quality-output` is supplied, a second
+caption-free JSONL and manifest are generated automatically. Validate the paired files with:
+
+```bash
+python tools/validate_text_event_quality_sidecar.py \
+  --events events.jsonl \
+  --quality quality.jsonl \
+  --quality-manifest quality.manifest.json
+```
+
+The automatic sidecar contains categorical field sources, evidence levels, Boolean training masks,
+review flags, and hashes binding every row/event to the semantic file. It deliberately contains no
+numeric confidence: rule provenance has not been calibrated as a probability of correctness. See
 `artifacts/humanml3d_text_events_v1/README.md` for the frozen export in this snapshot.
 
 The frozen `events.jsonl` is tracked with Git LFS because it is larger than
@@ -315,9 +351,10 @@ Semantic labels and quality metadata are deliberately separate:
   masks for eventhood, verb, local text, parts, relation, and repetition.
 - `TRAINING_USE_POLICY.md` defines how those masks should gate training losses.
 
-The current audit masks are derived automatically from adjudicated review flags.
-The complete corpus does not yet have an equivalent automatic quality sidecar;
-that is the next controlled implementation stage.
+The audit masks are derived automatically from adjudicated review flags. The exporter can now
+derive a separate automatic sidecar for the complete parser output from deterministic text-rule
+provenance. These two sidecars are not interchangeable: human-review provenance is stronger than
+an automatic rule-source label.
 
 ## Comparing against the saved annotation set
 
@@ -353,14 +390,16 @@ and recorded artifact hashes.
 
 ## Verification
 
-Install PyTorch, then run the 92-test regression suite from this directory:
+Install PyTorch, then run the 98-test parser regression suite and 4 sidecar tests from this
+directory:
 
 ```bash
 PYTHONPATH=modified_tree/datasets:modified_tree/common/data_utils \
 python modified_tree/common/event_processing/tests/test_motion_event_parser.py
+python tools/tests/test_text_event_quality.py
 ```
 
-The expected result is `Ran 92 tests ... OK`.
+The expected results are `Ran 98 tests ... OK` and `Ran 4 tests ... OK`.
 
 Replay the saved 218-record text-event checkpoint with:
 
@@ -368,6 +407,12 @@ Replay the saved 218-record text-event checkpoint with:
 PYTHONPATH=modified_tree/datasets:modified_tree/common/data_utils \
 python tools/evaluate_saved_text_event_gold.py --expect-final-checkpoint
 ```
+
+The `--expect-final-checkpoint` gate applies to the frozen pre-modifier policy. The current
+controlled candidate intentionally re-adjudicates one record: `move ... in a jabbing motion` is now
+represented as core `move` plus modifier `jab`, whereas the old gold promoted `jab` to the core
+event. Consequently the current replay is 206/218 rather than 207/218; this is a documented policy
+version difference, not an unnoticed regression. See `context/CHECKPOINT_20260918.md`.
 
 Validated source hashes at extraction time:
 

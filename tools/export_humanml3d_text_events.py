@@ -33,9 +33,14 @@ for import_root in (DATASETS_IMPORT_ROOT, COMMON_IMPORT_ROOT):
 
 from newproj.data import motion_event_parser as parser_module  # noqa: E402
 from newproj.data.motion_event_parser import parse_motion_text_events  # noqa: E402
+from text_event_quality_policy import (  # noqa: E402
+    SCHEMA_VERSION as QUALITY_SCHEMA_VERSION,
+    build_quality_record,
+)
 
 
 SCHEMA_VERSION = "humanml3d.text_events.v1"
+QUALITY_MANIFEST_SCHEMA_VERSION = "humanml3d.text_event_quality_manifest.v1"
 DEFAULT_DATASET_VERSION = "v1"
 
 
@@ -200,6 +205,8 @@ def export_dataset(
     texts_dir: Path,
     output_path: Path,
     manifest_path: Path,
+    quality_output_path: Path | None = None,
+    quality_manifest_path: Path | None = None,
     open_vocab: bool,
     use_caption_nlp: bool,
     dataset_version: str,
@@ -212,6 +219,8 @@ def export_dataset(
         texts_dir: HumanML3D ``texts`` directory.
         output_path: Destination JSONL path.
         manifest_path: Destination metadata JSON path.
+        quality_output_path: Optional caption-free quality-sidecar JSONL path.
+        quality_manifest_path: Metadata path paired with ``quality_output_path``.
         open_vocab: Whether to enable open-vocabulary predicate discovery.
         use_caption_nlp: Whether to ignore supplied HumanML3D lemma/POS tags and
             reprocess caption text locally.
@@ -230,22 +239,48 @@ def export_dataset(
     texts_dir = texts_dir.resolve()
     output_path = output_path.resolve()
     manifest_path = manifest_path.resolve()
+    if (quality_output_path is None) != (quality_manifest_path is None):
+        raise ValueError("quality output and quality manifest must be provided together")
+    if quality_output_path is not None:
+        quality_output_path = quality_output_path.resolve()
+        quality_manifest_path = quality_manifest_path.resolve()
     if limit is not None and int(limit) <= 0:
         raise ValueError("--limit must be positive")
-    for path in (output_path, manifest_path):
+    destination_paths = [output_path, manifest_path]
+    if quality_output_path is not None and quality_manifest_path is not None:
+        destination_paths.extend([quality_output_path, quality_manifest_path])
+    if len(set(destination_paths)) != len(destination_paths):
+        raise ValueError("output and manifest paths must be distinct")
+    for path in destination_paths:
         if path.exists() and not force:
             raise FileExistsError(f"Output already exists; pass --force to replace it: {path}")
 
     files = _source_files(texts_dir)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    if quality_output_path is not None and quality_manifest_path is not None:
+        quality_output_path.parent.mkdir(parents=True, exist_ok=True)
+        quality_manifest_path.parent.mkdir(parents=True, exist_ok=True)
     output_tmp = output_path.with_name(f".{output_path.name}.tmp")
     manifest_tmp = manifest_path.with_name(f".{manifest_path.name}.tmp")
+    quality_output_tmp = (
+        quality_output_path.with_name(f".{quality_output_path.name}.tmp")
+        if quality_output_path is not None
+        else None
+    )
+    quality_manifest_tmp = (
+        quality_manifest_path.with_name(f".{quality_manifest_path.name}.tmp")
+        if quality_manifest_path is not None
+        else None
+    )
 
     record_ids: set[str] = set()
     verb_counts: Counter[str] = Counter()
     relation_counts: Counter[str] = Counter()
     event_count_distribution: Counter[int] = Counter()
+    quality_tier_counts: Counter[str] = Counter()
+    quality_flag_counts: Counter[str] = Counter()
+    train_mask_true_counts: Counter[str] = Counter()
     corpus_digest = hashlib.sha256()
     counters = Counter(
         source_files=0,
@@ -258,44 +293,50 @@ def export_dataset(
     )
 
     try:
+        quality_handle = (
+            quality_output_tmp.open("w", encoding="utf-8")
+            if quality_output_tmp is not None
+            else None
+        )
         with output_tmp.open("w", encoding="utf-8") as output_handle:
             reached_limit = False
-            for source_path in files:
-                if reached_limit:
-                    break
-                counters["source_files"] += 1
-                motion_id = source_path.stem
-                raw_lines = source_path.read_text(encoding="utf-8").splitlines()
-                for line_index, raw_line in enumerate(raw_lines):
-                    if limit is not None and counters["records"] >= int(limit):
-                        reached_limit = True
+            try:
+                for source_path in files:
+                    if reached_limit:
                         break
-                    counters["source_lines"] += 1
-                    corpus_digest.update(source_path.name.encode("utf-8"))
-                    corpus_digest.update(b"\0")
-                    corpus_digest.update(str(line_index).encode("ascii"))
-                    corpus_digest.update(b"\0")
-                    corpus_digest.update(raw_line.encode("utf-8"))
-                    corpus_digest.update(b"\n")
-                    if not raw_line.strip():
-                        counters["blank_lines_skipped"] += 1
-                        continue
+                    counters["source_files"] += 1
+                    motion_id = source_path.stem
+                    raw_lines = source_path.read_text(encoding="utf-8").splitlines()
+                    for line_index, raw_line in enumerate(raw_lines):
+                        if limit is not None and counters["records"] >= int(limit):
+                            reached_limit = True
+                            break
+                        counters["source_lines"] += 1
+                        corpus_digest.update(source_path.name.encode("utf-8"))
+                        corpus_digest.update(b"\0")
+                        corpus_digest.update(str(line_index).encode("ascii"))
+                        corpus_digest.update(b"\0")
+                        corpus_digest.update(raw_line.encode("utf-8"))
+                        corpus_digest.update(b"\n")
+                        if not raw_line.strip():
+                            counters["blank_lines_skipped"] += 1
+                            continue
 
-                    record_id = f"humanml3d:{dataset_version}:{motion_id}:l{line_index:03d}"
-                    if record_id in record_ids:
-                        raise RuntimeError(f"Duplicate record ID: {record_id}")
-                    record_ids.add(record_id)
+                        record_id = f"humanml3d:{dataset_version}:{motion_id}:l{line_index:03d}"
+                        if record_id in record_ids:
+                            raise RuntimeError(f"Duplicate record ID: {record_id}")
+                        record_ids.add(record_id)
 
-                    parsed_record, raw_events = parse_motion_text_events(
-                        raw_line,
-                        file_id=motion_id,
-                        line_idx=line_index,
-                        open_vocab=open_vocab,
-                        use_caption_nlp=use_caption_nlp,
-                    )
-                    events, parallel_groups = _serialize_events(raw_events)
-                    review_flags = [] if events else ["no_event_extracted"]
-                    payload = {
+                        parsed_record, raw_events = parse_motion_text_events(
+                            raw_line,
+                            file_id=motion_id,
+                            line_idx=line_index,
+                            open_vocab=open_vocab,
+                            use_caption_nlp=use_caption_nlp,
+                        )
+                        events, parallel_groups = _serialize_events(raw_events)
+                        review_flags = [] if events else ["no_event_extracted"]
+                        payload = {
                         "schema_version": SCHEMA_VERSION,
                         "record_id": record_id,
                         "motion_id": motion_id,
@@ -308,28 +349,51 @@ def export_dataset(
                         "events": events,
                         "parallel_groups": parallel_groups,
                         "record_review_flags": review_flags,
-                    }
-                    output_handle.write(
-                        json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
-                    )
-
-                    counters["records"] += 1
-                    counters["events"] += len(events)
-                    counters["parallel_groups"] += len(parallel_groups)
-                    counters["no_event_records"] += int(not events)
-                    event_count_distribution[len(events)] += 1
-                    for event in events:
-                        verb_counts[str(event["verb"])] += 1
-                        relation = event.get("relation_to_prev")
-                        relation_counts["null" if relation is None else str(relation)] += 1
-
-                    if counters["records"] % 10000 == 0:
-                        print(
-                            f"parsed {counters['records']} records / {counters['events']} events",
-                            flush=True,
+                        }
+                        output_handle.write(
+                            json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+                            + "\n"
                         )
+                        if quality_handle is not None:
+                            quality_row = build_quality_record(payload, raw_events)
+                            quality_handle.write(
+                                json.dumps(
+                                    quality_row,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                )
+                                + "\n"
+                            )
+                            for quality_event in quality_row["events"]:
+                                quality_tier_counts[quality_event["quality_tier"]] += 1
+                                for flag in quality_event["quality_flags"]:
+                                    quality_flag_counts[flag] += 1
+                                for field_name, eligible in quality_event[
+                                    "train_mask"
+                                ].items():
+                                    train_mask_true_counts[field_name] += int(eligible)
 
-        os.replace(output_tmp, output_path)
+                        counters["records"] += 1
+                        counters["events"] += len(events)
+                        counters["parallel_groups"] += len(parallel_groups)
+                        counters["no_event_records"] += int(not events)
+                        event_count_distribution[len(events)] += 1
+                        for event in events:
+                            verb_counts[str(event["verb"])] += 1
+                            relation = event.get("relation_to_prev")
+                            relation_counts[
+                                "null" if relation is None else str(relation)
+                            ] += 1
+
+                        if counters["records"] % 10000 == 0:
+                            print(
+                                f"parsed {counters['records']} records / "
+                                f"{counters['events']} events",
+                                flush=True,
+                            )
+            finally:
+                if quality_handle is not None:
+                    quality_handle.close()
 
         parser_path = SNAPSHOT_ROOT / "modified_tree/common/event_processing/data/motion_event_parser.py"
         parts_path = SNAPSHOT_ROOT / "modified_tree/common/data_utils/common/part_assign.py"
@@ -370,18 +434,74 @@ def export_dataset(
             "verb_counts": dict(sorted(verb_counts.items())),
             "output": {
                 "filename": output_path.name,
-                "sha256": _sha256_file(output_path),
-                "bytes": output_path.stat().st_size,
+                "sha256": _sha256_file(output_tmp),
+                "bytes": output_tmp.stat().st_size,
             },
         }
         with manifest_tmp.open("w", encoding="utf-8") as manifest_handle:
             json.dump(manifest, manifest_handle, ensure_ascii=False, indent=2, sort_keys=True)
             manifest_handle.write("\n")
+        if (
+            quality_output_path is not None
+            and quality_manifest_path is not None
+            and quality_output_tmp is not None
+            and quality_manifest_tmp is not None
+        ):
+            quality_manifest = {
+                "schema_version": QUALITY_MANIFEST_SCHEMA_VERSION,
+                "quality_schema_version": QUALITY_SCHEMA_VERSION,
+                "created_utc": manifest["created_utc"],
+                "scope": "caption_text_only",
+                "provenance": "deterministic_parser_unreviewed",
+                "numeric_confidence_status": "not_calibrated",
+                "semantic_binding": {
+                    "schema_version": SCHEMA_VERSION,
+                    "filename": output_path.name,
+                    "sha256": manifest["output"]["sha256"],
+                    "records": counters["records"],
+                    "events": counters["events"],
+                },
+                "source_hashes": {
+                    "text_event_quality_policy.py": _sha256_file(
+                        SNAPSHOT_ROOT / "tools" / "text_event_quality_policy.py"
+                    ),
+                    "motion_event_parser.py": manifest["source_hashes"][
+                        "motion_event_parser.py"
+                    ],
+                },
+                "quality_tier_counts": dict(sorted(quality_tier_counts.items())),
+                "quality_flag_counts": dict(sorted(quality_flag_counts.items())),
+                "train_mask_true_counts": dict(sorted(train_mask_true_counts.items())),
+                "output": {
+                    "filename": quality_output_path.name,
+                    "sha256": _sha256_file(quality_output_tmp),
+                    "bytes": quality_output_tmp.stat().st_size,
+                },
+            }
+            with quality_manifest_tmp.open("w", encoding="utf-8") as handle:
+                json.dump(
+                    quality_manifest,
+                    handle,
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                )
+                handle.write("\n")
+
+        os.replace(output_tmp, output_path)
+        if quality_output_tmp is not None and quality_output_path is not None:
+            os.replace(quality_output_tmp, quality_output_path)
         os.replace(manifest_tmp, manifest_path)
+        if quality_manifest_tmp is not None and quality_manifest_path is not None:
+            os.replace(quality_manifest_tmp, quality_manifest_path)
         return manifest
     except Exception:
         output_tmp.unlink(missing_ok=True)
         manifest_tmp.unlink(missing_ok=True)
+        if quality_output_tmp is not None:
+            quality_output_tmp.unlink(missing_ok=True)
+        if quality_manifest_tmp is not None:
+            quality_manifest_tmp.unlink(missing_ok=True)
         raise
 
 
@@ -405,6 +525,18 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help="Metadata JSON path; defaults to <output_stem>.manifest.json.",
+    )
+    parser.add_argument(
+        "--quality-output",
+        type=Path,
+        default=None,
+        help="Optional caption-free automatic quality-sidecar JSONL path.",
+    )
+    parser.add_argument(
+        "--quality-manifest",
+        type=Path,
+        default=None,
+        help="Quality metadata path; defaults beside --quality-output.",
     )
     parser.add_argument("--dataset-version", default=DEFAULT_DATASET_VERSION)
     parser.add_argument(
@@ -437,10 +569,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     manifest_path = args.manifest
     if manifest_path is None:
         manifest_path = output_path.with_name(f"{output_path.stem}.manifest.json")
+    quality_output_path = args.quality_output
+    quality_manifest_path = args.quality_manifest
+    if quality_manifest_path is not None and quality_output_path is None:
+        raise ValueError("--quality-manifest requires --quality-output")
+    if quality_output_path is not None and quality_manifest_path is None:
+        quality_manifest_path = quality_output_path.with_name(
+            f"{quality_output_path.stem}.manifest.json"
+        )
     manifest = export_dataset(
         texts_dir=args.texts_dir,
         output_path=output_path,
         manifest_path=manifest_path,
+        quality_output_path=quality_output_path,
+        quality_manifest_path=quality_manifest_path,
         open_vocab=not args.closed_vocab,
         use_caption_nlp=not args.trust_humanml_tags,
         dataset_version=str(args.dataset_version),
@@ -454,6 +596,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     print(f"sha256 {manifest['output']['sha256']}")
     print(f"manifest {manifest_path.resolve()}")
+    if quality_output_path is not None and quality_manifest_path is not None:
+        print(f"quality {quality_output_path.resolve()}")
+        print(f"quality manifest {quality_manifest_path.resolve()}")
     return 0
 
 

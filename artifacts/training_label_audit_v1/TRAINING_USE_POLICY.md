@@ -45,6 +45,8 @@ Apply losses only where the corresponding sidecar mask is true:
   reproduce the exact `explicit_body_parts.text` substring.
 - `relation`: supervise relation and parallel scope.
 - `repeat`: supervise repetition metadata.
+- `modifier_actions`: supervise nested manner/unit actions only when every nested
+  predicate has direct bounded text evidence.
 
 The raw label remains available when a mask is false, but its loss must be zero.
 This preserves review evidence without forcing uncertain decisions into the
@@ -79,8 +81,9 @@ rules.
 
 ## Next production steps
 
-1. Derive a caption-free quality sidecar for the frozen full-corpus parser
-   export using only deterministic parser evidence and bounded risk detectors.
+1. Review the automatic full-corpus quality sidecar and the controlled parser
+   delta before promoting a versioned v2 semantic export. Do not overwrite the
+   frozen v1 export.
 2. Split by motion family, exclude mirror duplicates, and reserve adjudicated
    records for development/test audits.
 3. Integrate per-field masks into the training data loader and loss functions.
