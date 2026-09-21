@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import fcntl
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -87,10 +89,23 @@ class TextEventQualityPolicyTest(unittest.TestCase):
             quality["events"][0]["field_source"]["modifier_actions"],
             ["lexical_token"],
         )
+        self.assertFalse(quality["inventory_train_mask"])
+        self.assertFalse(quality["events"][0]["train_mask"]["modifier_actions"])
+        self.assertIn("modifier_action_role_unreviewed", quality["inventory_flags"])
 
         tampered = copy.deepcopy(quality)
         tampered["semantic_record_sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "record hash mismatch"):
+            validate_quality_record(semantic, tampered)
+
+        tampered = copy.deepcopy(quality)
+        tampered["inventory_train_mask"] = True
+        with self.assertRaisesRegex(ValueError, "strict inventory"):
+            validate_quality_record(semantic, tampered)
+
+        tampered = copy.deepcopy(quality)
+        tampered["events"][0]["field_source"]["modifier_actions"] = []
+        with self.assertRaisesRegex(ValueError, "do not match"):
             validate_quality_record(semantic, tampered)
 
         raw_events[0].modifier_action_sources.clear()
@@ -127,6 +142,29 @@ class TextEventQualityPolicyTest(unittest.TestCase):
                 validate_files(events, quality, quality_manifest),
                 {"records": 2, "events": 2},
             )
+
+    def test_exporter_rejects_a_concurrent_writer(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            texts = root / "texts"
+            texts.mkdir()
+            (texts / "000001.txt").write_text("a person walks\n", encoding="utf-8")
+            lock_fd = os.open(root, os.O_RDONLY)
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaisesRegex(RuntimeError, "Another export is writing"):
+                    export_dataset(
+                        texts_dir=texts,
+                        output_path=root / "events.jsonl",
+                        manifest_path=root / "events.manifest.json",
+                        open_vocab=True,
+                        use_caption_nlp=True,
+                        dataset_version="v1",
+                        limit=None,
+                        force=False,
+                    )
+            finally:
+                os.close(lock_fd)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,47 @@
+{
+  "created_utc": "2026-09-21T19:58:19.328753+00:00",
+  "label_policy_version": "controlled_modifier_v2_candidate",
+  "numeric_confidence_status": "not_calibrated",
+  "output": {
+    "bytes": 167162706,
+    "filename": "quality.jsonl",
+    "sha256": "7aa4b72041c60ae8ab3aaf3ffcf15e5dbd3a81013e41b1e9cdd7df3c119c12cd"
+  },
+  "provenance": "deterministic_parser_unreviewed",
+  "quality_flag_counts": {
+    "inferred_or_inherited_event": 960,
+    "modifier_action_role_unreviewed": 382,
+    "parts_evidence_missing": 7944,
+    "parts_not_explicit_text": 129306,
+    "relation_not_explicit": 62145,
+    "span_not_strictly_eligible": 108
+  },
+  "quality_schema_version": "humanml3d.text_event_quality.v1",
+  "quality_tier_counts": {
+    "high": 31924,
+    "medium": 153443,
+    "review": 960
+  },
+  "schema_version": "humanml3d.text_event_quality_manifest.v1",
+  "scope": "caption_text_only",
+  "semantic_binding": {
+    "events": 186327,
+    "filename": "events.jsonl",
+    "records": 87386,
+    "schema_version": "humanml3d.text_events.v1",
+    "sha256": "20f2d445c4e11a23b3a7eba1a64ff157fcc135fabd69e4f7acfd984958375214"
+  },
+  "source_hashes": {
+    "motion_event_parser.py": "52df11ea61fd624353b4c7dfb1278019ff099a953ca1e8bee04ab54bd907f27a",
+    "text_event_quality_policy.py": "40bb83649dfeb457d8df4e3e2c05812905d01f645830f9447a79ea40a2d6e471"
+  },
+  "train_mask_true_counts": {
+    "eventhood": 185367,
+    "local_text": 186219,
+    "modifier_actions": 185945,
+    "parts": 49077,
+    "relation": 124182,
+    "repeat": 186219,
+    "verb": 185367
+  }
+}

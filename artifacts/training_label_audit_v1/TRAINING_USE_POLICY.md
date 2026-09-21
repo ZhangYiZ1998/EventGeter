@@ -46,7 +46,9 @@ Apply losses only where the corresponding sidecar mask is true:
 - `relation`: supervise relation and parallel scope.
 - `repeat`: supervise repetition metadata.
 - `modifier_actions`: supervise nested manner/unit actions only when every nested
-  predicate has direct bounded text evidence.
+  predicate's **role** (not just its spelling) has been reviewed. The automatic
+  v2 sidecar masks every nonempty unreviewed modifier list and its record-level
+  inventory; human-reviewed labels can enable this loss separately.
 
 The raw label remains available when a mask is false, but its loss must be zero.
 This preserves review evidence without forcing uncertain decisions into the

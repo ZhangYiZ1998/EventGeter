@@ -331,6 +331,10 @@ review flags, and hashes binding every row/event to the semantic file. It delibe
 numeric confidence: rule provenance has not been calibrated as a probability of correctness. See
 `artifacts/humanml3d_text_events_v1/README.md` for the frozen export in this snapshot.
 
+The audited controlled-policy candidate and its automatic sidecar are in
+`artifacts/humanml3d_text_events_v2/`. Its schema remains compatible with v1, but the label policy
+is versioned separately; see its README and `audit_v2.md` before using it for weak supervision.
+
 The frozen `events.jsonl` is tracked with Git LFS because it is larger than
 GitHub's normal per-file limit. Install Git LFS before cloning or pulling this
 repository if the complete export is required. Reproducible
@@ -355,6 +359,9 @@ The audit masks are derived automatically from adjudicated review flags. The exp
 derive a separate automatic sidecar for the complete parser output from deterministic text-rule
 provenance. These two sidecars are not interchangeable: human-review provenance is stronger than
 an automatic rule-source label.
+
+In the v2 candidate, all nonempty automatically inferred `modifier_actions` lists have a false
+strict modifier mask and a false record-inventory mask until their semantic role is reviewed.
 
 ## Comparing against the saved annotation set
 
@@ -390,7 +397,7 @@ and recorded artifact hashes.
 
 ## Verification
 
-Install PyTorch, then run the 98-test parser regression suite and 4 sidecar tests from this
+Install PyTorch, then run the 98-test parser regression suite and 5 sidecar tests from this
 directory:
 
 ```bash
@@ -399,7 +406,7 @@ python modified_tree/common/event_processing/tests/test_motion_event_parser.py
 python tools/tests/test_text_event_quality.py
 ```
 
-The expected results are `Ran 98 tests ... OK` and `Ran 4 tests ... OK`.
+The expected results are `Ran 98 tests ... OK` and `Ran 5 tests ... OK`.
 
 Replay the saved 218-record text-event checkpoint with:
 
@@ -412,7 +419,15 @@ The `--expect-final-checkpoint` gate applies to the frozen pre-modifier policy. 
 controlled candidate intentionally re-adjudicates one record: `move ... in a jabbing motion` is now
 represented as core `move` plus modifier `jab`, whereas the old gold promoted `jab` to the core
 event. Consequently the current replay is 206/218 rather than 207/218; this is a documented policy
-version difference, not an unnoticed regression. See `context/CHECKPOINT_20260918.md`.
+version difference, not an unnoticed regression. The caption-free v2 policy overlay restores the
+equivalent replay gate without editing the original adjudicated shard:
+
+```bash
+PYTHONPATH=modified_tree/datasets:modified_tree/common/data_utils \
+python tools/evaluate_saved_text_event_gold.py --policy-v2 --expect-final-checkpoint
+```
+
+See `artifacts/humanml3d_text_events_v2/audit_v2.md` for the full delta and known residuals.
 
 Validated source hashes at extraction time:
 

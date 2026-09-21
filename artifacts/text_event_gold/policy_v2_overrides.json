@@ -1,0 +1,13 @@
+{
+  "schema_version": "text_event_gold.policy_overrides.v2",
+  "basis": "user-directed modifier-action policy; original human adjudication is preserved",
+  "overrides": {
+    "humanml3d:v1:003739:l000": {
+      "event_id": "e0",
+      "old_core_verb": "jab",
+      "new_core_verb": "move",
+      "modifier_action_verb": "jab",
+      "reason": "The caption explicitly asserts arm movement and describes jabbing as its manner."
+    }
+  }
+}

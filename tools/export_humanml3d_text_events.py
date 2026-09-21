@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+import fcntl
 import hashlib
 import importlib.metadata
 import json
@@ -24,9 +25,10 @@ from typing import Any, Iterable, Sequence
 
 
 SNAPSHOT_ROOT = Path(__file__).resolve().parents[1]
+TOOLS_IMPORT_ROOT = Path(__file__).resolve().parent
 DATASETS_IMPORT_ROOT = SNAPSHOT_ROOT / "modified_tree" / "datasets"
 COMMON_IMPORT_ROOT = SNAPSHOT_ROOT / "modified_tree" / "common" / "data_utils"
-for import_root in (DATASETS_IMPORT_ROOT, COMMON_IMPORT_ROOT):
+for import_root in (TOOLS_IMPORT_ROOT, DATASETS_IMPORT_ROOT, COMMON_IMPORT_ROOT):
     import_path = str(import_root)
     if import_path not in sys.path:
         sys.path.insert(0, import_path)
@@ -41,6 +43,7 @@ from text_event_quality_policy import (  # noqa: E402
 
 SCHEMA_VERSION = "humanml3d.text_events.v1"
 QUALITY_MANIFEST_SCHEMA_VERSION = "humanml3d.text_event_quality_manifest.v1"
+LABEL_POLICY_VERSION = "controlled_modifier_v2_candidate"
 DEFAULT_DATASET_VERSION = "v1"
 
 
@@ -292,6 +295,18 @@ def export_dataset(
         no_event_records=0,
     )
 
+    # The named temporary files and final manifests form one paired export.
+    # Refuse a second writer in the same destination directory rather than
+    # allowing two runs to interleave their replacements.
+    lock_fd = os.open(output_path.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        os.close(lock_fd)
+        raise RuntimeError(
+            f"Another export is writing in: {output_path.parent}"
+        ) from exc
+
     try:
         quality_handle = (
             quality_output_tmp.open("w", encoding="utf-8")
@@ -399,6 +414,7 @@ def export_dataset(
         parts_path = SNAPSHOT_ROOT / "modified_tree/common/data_utils/common/part_assign.py"
         manifest: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
+            "label_policy_version": LABEL_POLICY_VERSION,
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "scope": "caption_text_only",
             "complete_corpus_export": limit is None,
@@ -450,6 +466,7 @@ def export_dataset(
             quality_manifest = {
                 "schema_version": QUALITY_MANIFEST_SCHEMA_VERSION,
                 "quality_schema_version": QUALITY_SCHEMA_VERSION,
+                "label_policy_version": LABEL_POLICY_VERSION,
                 "created_utc": manifest["created_utc"],
                 "scope": "caption_text_only",
                 "provenance": "deterministic_parser_unreviewed",
@@ -503,6 +520,8 @@ def export_dataset(
         if quality_manifest_tmp is not None:
             quality_manifest_tmp.unlink(missing_ok=True)
         raise
+    finally:
+        os.close(lock_fd)
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

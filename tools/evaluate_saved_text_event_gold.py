@@ -9,6 +9,7 @@ records whose predicted and gold verb sequences match exactly.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
 import sys
@@ -93,8 +94,24 @@ def _predicted_part_set(event: Any) -> set[str]:
     }
 
 
-def evaluate(gold_root: Path) -> dict[str, Any]:
-    """Evaluate the current caption-only parser against saved adjudications."""
+def evaluate(gold_root: Path, *, policy_overrides: Path | None = None) -> dict[str, Any]:
+    """Evaluate the current parser against saved adjudications and optional policy deltas.
+
+    Args:
+        gold_root: Directory containing the frozen adjudicated JSONL shards.
+        policy_overrides: Optional caption-free policy file that changes only
+            explicitly enumerated core-verb labels without mutating the gold.
+
+    Returns:
+        Exact-match counts and the remaining verb-mismatch record IDs.
+    """
+
+    overrides: dict[str, Any] = {}
+    if policy_overrides is not None:
+        payload = json.loads(policy_overrides.read_text(encoding="utf-8"))
+        if payload.get("schema_version") != "text_event_gold.policy_overrides.v2":
+            raise ValueError("unsupported policy override schema")
+        overrides = dict(payload.get("overrides", {}))
 
     total_records = 0
     verb_exact_records = 0
@@ -114,6 +131,14 @@ def evaluate(gold_root: Path) -> dict[str, Any]:
             use_caption_nlp=True,
         )
         gold_events = list(record.get("events", []))
+        policy_delta = overrides.get(str(record.get("record_id", "")))
+        if policy_delta is not None:
+            gold_events = copy.deepcopy(gold_events)
+            event_id = str(policy_delta["event_id"])
+            target = next((event for event in gold_events if event.get("event_id") == event_id), None)
+            if target is None or target.get("verb") != policy_delta["old_core_verb"]:
+                raise ValueError("policy override does not match frozen gold")
+            target["verb"] = str(policy_delta["new_core_verb"])
         predicted_verbs = [event.verb for event in predicted]
         gold_verbs = [str(event.get("verb", "")) for event in gold_events]
         if predicted_verbs != gold_verbs:
@@ -162,8 +187,18 @@ def main() -> int:
         action="store_true",
         help="Fail unless the four published final-checkpoint metrics match.",
     )
+    parser.add_argument(
+        "--policy-v2",
+        action="store_true",
+        help="Apply the documented modifier-action core-verb policy delta.",
+    )
     args = parser.parse_args()
-    result = evaluate(args.gold_root.resolve())
+    policy_path = (
+        SNAPSHOT_ROOT / "artifacts" / "text_event_gold" / "policy_v2_overrides.json"
+        if args.policy_v2
+        else None
+    )
+    result = evaluate(args.gold_root.resolve(), policy_overrides=policy_path)
     print(json.dumps(result, indent=2, sort_keys=True))
 
     if args.expect_final_checkpoint:

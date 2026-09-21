@@ -509,6 +509,7 @@ OPEN_VOCAB_SUFFIX_BASE_FORMS = {
     "cling",
     "fling",
     "sing",
+    "sling",
     "spring",
     "sting",
     "swing",
@@ -535,6 +536,7 @@ OPEN_VOCAB_SILENT_E_BASE_FORMS = {
     "exaggerate",
     "examine",
     "excite",
+    "fire",
     "include",
     "increase",
     "indicate",
@@ -2198,6 +2200,19 @@ def _prune_contextual_trigger_candidates(
                         ),
                         None,
                     )
+                carrier_surface = (
+                    _normalize_surface_token(surface_tokens[carrier_idx])
+                    if carrier_idx is not None
+                    and surface_tokens is not None
+                    and carrier_idx < len(surface_tokens)
+                    else ""
+                )
+                owner_surface = (
+                    _normalize_surface_token(surface_tokens[int(owner.trigger_idx)])
+                    if surface_tokens is not None
+                    and int(owner.trigger_idx) < len(surface_tokens)
+                    else ""
+                )
                 between_owner_and_unit = list(
                     tokens[owner_end + 1 : int(item.trigger_idx)]
                 )
@@ -2214,6 +2229,33 @@ def _prune_contextual_trigger_candidates(
                         for token in between_owner_and_unit
                     )
                 )
+                participial_unit = (
+                    carrier_surface == "taking"
+                    and carrier_idx is not None
+                    and tokens[carrier_idx - 1] != "and"
+                    and (
+                        unit_surface.endswith("s")
+                        or any(
+                            token.isdigit() and int(token) > 1
+                            or token in {"two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
+                            for token in tokens[carrier_idx + 1 : int(item.trigger_idx)]
+                        )
+                    )
+                )
+                relative_finite_unit = (
+                    carrier_surface in {"take", "takes"}
+                    and owner_surface.endswith("ing")
+                    and "who" in tokens[max(0, int(owner.trigger_idx) - 3) : int(owner.trigger_idx)]
+                    and unit_surface.endswith("s")
+                )
+                resumed_stride_unit = (
+                    carrier_surface in {"take", "takes"}
+                    and owner_surface.endswith("ing")
+                    and int(owner.trigger_idx) > 0
+                    and tokens[int(owner.trigger_idx) - 1] == "resume"
+                    and lemma == "stride"
+                    and "another" in tokens[carrier_idx + 1 : int(item.trigger_idx)]
+                ) if carrier_idx is not None else False
                 boundary = any(
                     token in {"after", "before", "then", "while", "whilst"}
                     or token in PEOPLE_WORDS
@@ -2235,18 +2277,33 @@ def _prune_contextual_trigger_candidates(
                 if (
                     carrier_idx is not None
                     and counted_unit
+                    and (
+                        participial_unit
+                        or relative_finite_unit
+                        or resumed_stride_unit
+                    )
                     and not boundary
                     and not obstacle_reading
                     and not crosses_sentence
                 ):
                     slots = dict(owner.extra_slots)
+                    unit_count = next(
+                        (
+                            int(token)
+                            if token.isdigit()
+                            else NUMBER_WORD_TO_INT[token]
+                            for token in tokens[carrier_idx + 1 : int(item.trigger_idx)]
+                            if (token.isdigit() and int(token) >= 1)
+                            or token in NUMBER_WORD_TO_INT
+                        ),
+                        None,
+                    )
                     modifiers = [
                         dict(value)
                         for value in slots.get("modifier_actions", [])
                         if isinstance(value, dict)
                     ]
-                    modifiers.append(
-                        {
+                    modifier = {
                             "verb": lemma,
                             "trigger_text": unit_surface,
                             "trigger_start": int(item.trigger_idx),
@@ -2254,20 +2311,15 @@ def _prune_contextual_trigger_candidates(
                             "phrase_start": carrier_idx,
                             "phrase_end": unit_end,
                             "construction": "counted_gait_unit",
-                        }
-                    )
+                    }
+                    if unit_count is not None:
+                        modifier["unit_count"] = unit_count
+                    modifiers.append(modifier)
                     slots["modifier_actions"] = modifiers
                     slots["_modifier_action_sources"] = [
                         str(value)
                         for value in slots.get("_modifier_action_sources", [])
                     ] + [item.verb_source]
-                    for count_token in tokens[carrier_idx + 1 : int(item.trigger_idx)]:
-                        if count_token.isdigit() and int(count_token) >= 1:
-                            slots["repeat_count"] = int(count_token)
-                            break
-                        if count_token in NUMBER_WORD_TO_INT:
-                            slots["repeat_count"] = NUMBER_WORD_TO_INT[count_token]
-                            break
                     kept[owner_pos:] = [
                         TriggerCandidate(
                             trigger_idx=owner.trigger_idx,
@@ -2361,6 +2413,12 @@ def _prune_contextual_trigger_candidates(
                 and adjacent_owner_candidate
                 and not intervening_carrier
                 and not crosses_sentence
+                and not any(
+                    token in {"after", "before", "then", "while", "whilst", "simultaneously"}
+                    or token in PEOPLE_WORDS
+                    or token in {"he", "she", "they"}
+                    for token in between
+                )
                 and int(item.trigger_span_start) == trig_idx
                 and int(item.trigger_span_end) == trig_idx
                 and modifier_surface.endswith("ing")
@@ -2769,23 +2827,30 @@ def _should_skip_trigger(
         if surface_tokens is not None and idx < len(surface_tokens)
         else tokens[idx]
     )
+    nearest_prior_action = next(
+        (
+            token_idx
+            for token_idx in range(idx - 1, max(-1, idx - 6), -1)
+            if _open_vocab_verb_lemma(tokens[token_idx]) in verb2parts
+        ),
+        None,
+    )
     if (
         lemma == "outstretch"
         and surface == "outstretched"
         and next_raw in BODY_PART_CANONICAL
-        and any(
-            _open_vocab_verb_lemma(token) in verb2parts
-            for token in tokens[max(0, idx - 5) : idx]
-            if token not in EXPLICIT_RELATION_TOKENS
-        )
-        and not any(
-            token in EXPLICIT_RELATION_TOKENS
-            for token in tokens[max(0, idx - 5) : idx]
+        and nearest_prior_action is not None
+        and all(
+            token in {
+                "a", "an", "both", "her", "his", "left", "my", "our",
+                "right", "slightly", "the", "their", "your",
+            }
+            for token in tokens[nearest_prior_action + 1 : idx]
         )
     ):
         # In ``lowers outstretched arms`` the participle describes the source
-        # state of the arm argument.  Clause-initial ``arms outstretched`` is a
-        # state assertion and remains eligible.
+        # state of the arm argument. A ``with`` posture phrase after a prior
+        # action instead asserts a configuration and remains eligible.
         return True
     if (
         lemma == "color"
@@ -3303,6 +3368,7 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str, 
         if unit_idx < len(local_tokens) and local_tokens[unit_idx] in {
             "additional",
             "distinct",
+            "full",
             "more",
             "separate",
         }:
@@ -3959,6 +4025,16 @@ def extract_motion_events(
             else:
                 relation_source = "implicit_clause_rule"
         slots = _extract_slots(local_tokens, extra_slots=extra_slots)
+        if "repeat_count" not in slots:
+            gait_unit_counts = [
+                action["unit_count"]
+                for action in slots.get("modifier_actions", [])
+                if isinstance(action, dict)
+                and action.get("construction") == "counted_gait_unit"
+                and isinstance(action.get("unit_count"), int)
+            ]
+            if len(gait_unit_counts) == 1:
+                slots["repeat_count"] = gait_unit_counts[0]
         modifier_action_sources = [
             str(value) for value in slots.pop("_modifier_action_sources", [])
         ]

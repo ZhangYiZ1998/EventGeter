@@ -173,6 +173,8 @@ def build_quality_record(
     quality_events: list[dict[str, Any]] = []
     inventory_flags: list[str] = []
     inventory_eligible = bool(events)
+    nonlexical_inventory = False
+    modifier_role_unreviewed = False
     for semantic_event, raw_event in zip(events, raw_events):
         provenance = dict(raw_event.provenance_dict())
         verb_source = str(provenance.get("verb_source", "unknown"))
@@ -211,9 +213,10 @@ def build_quality_record(
             "explicit_repeat_cue",
             "none_detected",
         }
-        modifier_actions = all(
-            source in DIRECT_VERB_SOURCES for source in modifier_sources
-        )
+        # A directly spelled verb does not establish whether the action is an
+        # independent event or an attached manner/unit. That role still needs
+        # adjudication before it can be a strict training target.
+        modifier_actions = not modifier_sources
         train_mask = {
             "eventhood": eventhood,
             "verb": verb,
@@ -236,7 +239,7 @@ def build_quality_record(
         if not local_text:
             flags.append("span_not_strictly_eligible")
         if modifier_sources and not modifier_actions:
-            flags.append("modifier_action_not_strictly_eligible")
+            flags.append("modifier_action_role_unreviewed")
 
         if all(train_mask.values()):
             tier = "high"
@@ -275,11 +278,17 @@ def build_quality_record(
         )
         if not (eventhood and verb):
             inventory_eligible = False
+            nonlexical_inventory = True
+        if modifier_sources:
+            inventory_eligible = False
+            modifier_role_unreviewed = True
 
     if not events:
         inventory_flags.append("no_event_extracted")
-    if not inventory_eligible and events:
+    if nonlexical_inventory:
         inventory_flags.append("nonlexical_or_unknown_event_inventory")
+    if modifier_role_unreviewed:
+        inventory_flags.append("modifier_action_role_unreviewed")
 
     row = {
         "schema_version": SCHEMA_VERSION,
@@ -315,6 +324,8 @@ def validate_quality_record(
 
     semantic_events = list(semantic_record.get("events", []))
     quality_events = list(quality_record.get("events", []))
+    if quality_record.get("inventory_train_mask") and not semantic_events:
+        raise ValueError("empty event inventory cannot be a strict target")
     if len(semantic_events) != len(quality_events):
         raise ValueError("sidecar event count mismatch")
     semantic_ids = [event.get("event_id") for event in semantic_events]
@@ -339,8 +350,31 @@ def validate_quality_record(
             raise ValueError("sidecar train_mask fields must be complete booleans")
         if set(sources) != QUALITY_FIELD_NAMES or set(evidence) != QUALITY_FIELD_NAMES:
             raise ValueError("sidecar field-source maps are incomplete")
+        source_modifiers = sources.get("modifier_actions")
+        semantic_modifiers = semantic_event.get("slots", {}).get("modifier_actions", [])
+        if (
+            not isinstance(source_modifiers, list)
+            or not isinstance(semantic_modifiers, list)
+            or len(source_modifiers) != len(semantic_modifiers)
+            or any(source not in VERB_SOURCES for source in source_modifiers)
+        ):
+            raise ValueError("sidecar modifier-action sources do not match semantic actions")
+        if sources.get("eventhood") not in VERB_SOURCES or sources.get("verb") not in VERB_SOURCES:
+            raise ValueError("unknown verb evidence source")
+        for field_name, allowed in (
+            ("local_text", SPAN_SOURCES),
+            ("parts", PARTS_SOURCES),
+            ("relation", RELATION_SOURCES),
+            ("repeat", REPEAT_SOURCES),
+        ):
+            if sources.get(field_name) not in allowed:
+                raise ValueError(f"unknown {field_name} evidence source")
         if masks.get("parts") and quality_event.get("field_source", {}).get("parts") != "explicit_anatomy":
             raise ValueError("parts mask requires explicit anatomy")
+        if sources.get("modifier_actions") and masks.get("modifier_actions"):
+            raise ValueError("unreviewed modifier-action role cannot be a strict target")
+        if sources.get("modifier_actions") and quality_record.get("inventory_train_mask"):
+            raise ValueError("unreviewed modifier action cannot yield a strict inventory")
         relation_source = quality_event.get("field_source", {}).get("relation")
         if masks.get("relation") and relation_source not in {"record_start", "explicit_cue"}:
             raise ValueError("relation mask requires an explicit cue or record start")

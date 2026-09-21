@@ -1964,6 +1964,11 @@ class MotionEventParserRulesTest(unittest.TestCase):
                 "they/PRON turn/VERB right/ADV and/CCONJ use/VERB a/DET hand/NOUN in/ADP a/DET polishing/VERB motion/NOUN",
                 ["turn", "polish"],
             ),
+            (
+                "they circle while in a running motion",
+                "they/PRON circle/VERB while/SCONJ in/ADP a/DET running/VERB motion/NOUN",
+                ["circle", "run"],
+            ),
         ]
         for caption, tags, expected in cases:
             with self.subTest(caption=caption):
@@ -1971,6 +1976,20 @@ class MotionEventParserRulesTest(unittest.TestCase):
                 self.assertEqual([event.verb for event in events], expected)
                 if len(events) == 1:
                     self.assertNotIn("modifier_actions", events[0].slots)
+
+        _, events = parse_motion_text_events(
+            "a person pulls the right arm back in a sling motion",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual(events[0].slots["modifier_actions"][0]["verb"], "sling")
+        _, events = parse_motion_text_events(
+            "a person fires left to right in a sweeping motion",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual(events[0].verb, "fire")
+        self.assertEqual(events[0].slots["modifier_actions"][0]["verb"], "sweep")
 
     def test_exact_typos_and_forearm_ellipsis_are_guarded(self):
         events = parse_tagged(
@@ -2025,6 +2044,19 @@ class MotionEventParserRulesTest(unittest.TestCase):
                     use_caption_nlp=True,
                 )
                 self.assertNotIn("outstretch", [event.verb for event in events])
+
+        for caption in (
+            "a person stands with outstretched arms",
+            "a person crouches slightly with outstretched arms",
+            "a person tilts right with outstretched arms",
+        ):
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption,
+                    open_vocab=True,
+                    use_caption_nlp=True,
+                )
+                self.assertIn("outstretch", [event.verb for event in events])
 
     def test_bounded_light_carrier_action_nouns(self):
         cases = [
@@ -2130,12 +2162,28 @@ class MotionEventParserRulesTest(unittest.TestCase):
             use_caption_nlp=True,
         )
         self.assertEqual(events[0].slots.get("repeat_count"), 3)
+        self.assertEqual(
+            events[0].slots["modifier_actions"][0].get("unit_count"), 3
+        )
+
+        _, events = parse_motion_text_events(
+            "a person runs sideways seven full times taking two steps each time",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual(events[0].slots.get("repeat_count"), 7)
+        self.assertEqual(
+            events[0].slots["modifier_actions"][0].get("unit_count"), 2
+        )
 
     def test_counted_gait_unit_merge_rejects_salient_or_separate_steps(self):
         cases = [
             "a person walks, then takes a large step over an obstacle",
             "a person walks, stops, and takes two steps back",
             "a person steps over an obstacle while walking",
+            "a person walks in a complete circle and takes a few added steps",
+            "a person walks six steps and takes a bigger step on the second step",
+            "someone walking and taking one large step",
         ]
         for caption in cases:
             with self.subTest(caption=caption):
