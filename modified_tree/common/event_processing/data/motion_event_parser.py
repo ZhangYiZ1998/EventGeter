@@ -119,6 +119,15 @@ COUNT_WORDS = {
     "10",
 }
 
+# A counted ``step`` after a nearby displacement predicate is normally its
+# distance/unit noun, even when the lightweight POS heuristic calls it a verb.
+# Keep the asserting ``take N steps`` carrier and independently predicated
+# ``steps`` outside this rule.
+COUNTED_STEP_OWNER_VERBS = {
+    "advance", "back", "climb", "dash", "jog", "move", "pace", "retreat",
+    "run", "shuffle", "sidestep", "skip", "stroll", "walk",
+}
+
 RELATION_PRECEDENCE = [
     ("while", "parallel"),
     ("whilst", "parallel"),
@@ -410,6 +419,7 @@ _IRREGULAR_VERB_FORMS = {
     "held": "hold",
     "had": "have",
     "has": "have",
+    "having": "have",
     "holding": "hold",
     "making": "make",
     "mimicked": "mimic",
@@ -696,12 +706,15 @@ def _open_vocab_verb_lemma(tok: str) -> str:
     return tok
 
 
-def _free_text_nlp_preprocess(caption: str) -> Tuple[List[str], List[str], List[str]]:
+def _free_text_nlp_preprocess(
+    caption: str, *, use_optional_nltk: bool = False
+) -> Tuple[List[str], List[str], List[str]]:
     """Create aligned lemma, POS, and surface tokens for caption-only input.
 
-    NLTK tagging and WordNet lemmatization are used when installed with their data;
-    missing resources silently fall back to the local motion-verb heuristics. Side
-    words are never verb-lemmatized because WordNet can map ``left`` to ``leave``.
+    Deterministic local motion-verb heuristics are the default. NLTK tagging and
+    WordNet lemmatization may be opted into explicitly; missing resources then
+    fall back to the local rules. Side words are never verb-lemmatized because
+    WordNet can map ``left`` to ``leave``.
     """
 
     surface_tokens = [tok for tok in re.findall(r"[A-Za-z0-9\-']+", str(caption)) if tok]
@@ -713,14 +726,14 @@ def _free_text_nlp_preprocess(caption: str) -> Tuple[List[str], List[str], List[
     lemma_tokens: List[str] = []
 
     pos_pairs = None
-    if nltk is not None:
+    if use_optional_nltk and nltk is not None:
         try:
             pos_pairs = nltk.pos_tag(surface_tokens)
         except Exception:
             pos_pairs = None
 
     lemmatizer = None
-    if WordNetLemmatizer is not None:
+    if use_optional_nltk and WordNetLemmatizer is not None:
         try:
             lemmatizer = WordNetLemmatizer()
             _ = lemmatizer.lemmatize("walking", "v")
@@ -881,6 +894,7 @@ def parse_text_line(
     file_id: Optional[str] = None,
     line_idx: Optional[int] = None,
     use_caption_nlp: bool = False,
+    use_optional_nltk: bool = False,
 ) -> ParsedTextLine:
     """Parse one HumanML3D text line into caption and aligned token fields.
 
@@ -890,14 +904,16 @@ def parse_text_line(
         file_id: Optional source identifier retained as provenance.
         line_idx: Optional zero-based source-line index retained as provenance.
         use_caption_nlp: Ignore provided lemma/POS tags and reprocess the caption
-            with the locally available NLP backend. Callers should pin the NLP
-            package and resources when enabling this option.
+            with deterministic local rules by default.
+        use_optional_nltk: Opt into installed NLTK POS/WordNet evidence when
+            locally reprocessing a caption. Pin its package/data versions when
+            enabling this option because they can alter event detection.
 
     Returns:
         A ``ParsedTextLine``. Malformed or empty time tags become ``None`` rather
         than raising. Provided tagged tokens are split at their final ``/``; when no
-        tagged sequence exists, NLTK is attempted and local heuristics provide a
-        dependency-tolerant fallback.
+        tagged sequence exists, local heuristics are used unless NLTK is
+        explicitly requested.
     """
 
     parts = raw_line.rstrip("\n").split("#")
@@ -915,7 +931,9 @@ def parse_text_line(
             lemma_tokens.append(_normalize_surface_token(tok))
             pos_tags.append("")
     if caption and (use_caption_nlp or not lemma_tokens):
-        lemma_tokens, pos_tags, tagged_tokens = _free_text_nlp_preprocess(caption)
+        lemma_tokens, pos_tags, tagged_tokens = _free_text_nlp_preprocess(
+            caption, use_optional_nltk=use_optional_nltk
+        )
     lemma_tokens = [EXACT_LEMMA_REPAIRS.get(token, token) for token in lemma_tokens]
 
     def _parse_tag(idx: int) -> Optional[float]:
@@ -1605,7 +1623,7 @@ def _detect_trigger_candidates(
                     (
                         j
                         for j in range(i - 1, max(-1, i - 7), -1)
-                        if tokens[j] in {"climb", "jog", "run", "walk"}
+                        if _open_vocab_verb_lemma(tokens[j]) in COUNTED_STEP_OWNER_VERBS
                     ),
                     None,
                 )
@@ -1617,11 +1635,19 @@ def _detect_trigger_candidates(
                 )
             )
             if lemma == "step" and (not _is_verb_pos(pos) or step_unit_context):
+                # The broader displacement family is safe for an explicitly
+                # counted unit, but a bare ``step`` after ``turn`` may be a
+                # second finite predicate even when POS evidence is missing.
+                owner_verbs = (
+                    COUNTED_STEP_OWNER_VERBS
+                    if step_unit_context
+                    else {"climb", "jog", "run", "walk"}
+                )
                 prior_locomotion_idx = next(
                     (
                         j
                         for j in range(i - 1, max(-1, i - 7), -1)
-                        if tokens[j] in {"climb", "jog", "run", "walk"}
+                        if _open_vocab_verb_lemma(tokens[j]) in owner_verbs
                     ),
                     None,
                 )
@@ -2800,6 +2826,78 @@ def _is_directional_face_context(
     return False
 
 
+def _is_nominal_homograph_context(
+    tokens: Sequence[str], idx: int, lemma: str, surface: str
+) -> bool:
+    """Recognize corpus-backed noun frames for otherwise valid action words.
+
+    Args:
+        tokens: Normalized caption tokens.
+        idx: Candidate trigger position.
+        lemma: Candidate canonical verb.
+        surface: Original lowercased trigger token.
+
+    Returns:
+        True only when a guarded local construction uses the word as a place,
+        count idiom, trajectory noun, held object, or support object instead of
+        an independently asserted action. Finite predicates and asserted
+        light-carrier action nouns remain eligible.
+    """
+
+    left = list(tokens[max(0, idx - 5) : idx])
+    previous = left[-1] if left else ""
+    if lemma == "place":
+        # ``jog in one place``, ``from one place``, and ``all over the
+        # place`` are locations. Bare ``to place`` remains a verb infinitive.
+        locative_prepositions = {"at", "in", "on", "from", "over", "to"}
+        if previous in {"at", "in", "on", "from"}:
+            return True
+        if len(left) >= 2 and left[-2] in locative_prepositions and previous in {
+            "a", "an", "one", "the", "same", "original",
+        }:
+            return True
+        if (
+            len(left) >= 3
+            and left[-3] in locative_prepositions
+            and left[-2] in {"the", "one"}
+            and previous in {"same", "original"}
+        ):
+            return True
+    if lemma == "row" and left[-2:] == ["in", "a"]:
+        # ``twice in a row`` counts repetitions; ``rows a boat`` is untouched.
+        return True
+    if lemma == "circle" and previous == "in" and surface == "circles":
+        # ``walks in circles`` specifies a path, not a second circle action.
+        return True
+    if lemma == "drink" and previous in {
+        "a", "an", "the", "his", "her", "their", "my", "our", "your", "its",
+    }:
+        if (
+            surface == "drinking"
+            and idx + 1 < len(tokens)
+            and tokens[idx + 1] in {"motion", "action", "gesture"}
+        ):
+            return False
+        # Preserve the asserted ``take/have a [small] drink`` action noun, but
+        # do not turn the object in ``pour/hold a drink`` into drinking.
+        article_idx = idx - 1
+        carrier_words = tokens[max(0, article_idx - 3) : article_idx]
+        if not any(
+            _open_vocab_verb_lemma(word) in {"have", "take"}
+            for word in carrier_words
+        ):
+            return True
+    if lemma == "rail" and surface in {"rail", "rails", "railing", "railings"}:
+        if previous in {
+            "a", "an", "the", "his", "her", "their", "my", "our", "your", "its",
+            "hand", "hands", "on", "onto", "to", "with",
+        }:
+            # Named support object; finite ``rows/rails`` outside this frame
+            # still proceeds through the normal predicate checks.
+            return True
+    return False
+
+
 def _should_skip_trigger(
     tokens: Sequence[str],
     idx: int,
@@ -2827,6 +2925,8 @@ def _should_skip_trigger(
         if surface_tokens is not None and idx < len(surface_tokens)
         else tokens[idx]
     )
+    if _is_nominal_homograph_context(tokens, idx, lemma, surface):
+        return True
     nearest_prior_action = next(
         (
             token_idx
@@ -3226,6 +3326,27 @@ def _should_skip_trigger(
     return False
 
 
+def _is_nominal_back(tokens: Sequence[str], idx: int) -> bool:
+    """Distinguish a named back/body region from a backward-motion adverb.
+
+    Args:
+        tokens: Tokens in one event-local span.
+        idx: Position of the normalized ``back`` token.
+
+    Returns:
+        True for guarded noun/adjective frames such as ``their back`` or
+        ``back foot``; false for directional ``walk back`` and ``back up``.
+    """
+
+    if tokens[idx] != "back":
+        return False
+    previous = tokens[idx - 1] if idx > 0 else ""
+    following = tokens[idx + 1] if idx + 1 < len(tokens) else ""
+    return previous in {"a", "an", "the", "my", "your", "his", "her", "its", "our", "their"} or following in {
+        "arm", "foot", "hand", "heel", "hip", "knee", "leg", "of", "pocket", "shoulder", "side",
+    }
+
+
 def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Extract lightweight semantic slots from one event-local token span.
 
@@ -3267,7 +3388,10 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str, 
     if side_values and not carrier_side_locked:
         slots["side"] = "both" if "both" in side_values or len(set(side_values)) > 1 else side_values[0]
 
-    manners = [tok for tok in local_tokens if tok in MANNER_WORDS]
+    manners = [
+        tok for idx, tok in enumerate(local_tokens)
+        if tok in MANNER_WORDS and not _is_nominal_back(local_tokens, idx)
+    ]
     if manners:
         slots["manner"] = manners
 
@@ -3299,7 +3423,7 @@ def _extract_slots(local_tokens: Sequence[str], extra_slots: Optional[Dict[str, 
     for i, tok in enumerate(local_tokens):
         if tok in {"forward", "forwards"}:
             direction = "forward"
-        if tok in {"backward", "backwards", "back"}:
+        if tok in {"backward", "backwards", "back"} and not _is_nominal_back(local_tokens, i):
             direction = "backward"
         if tok in {"sideways", "sideway", "up", "down"}:
             direction = tok
@@ -3549,6 +3673,104 @@ def _parts_hint_and_source_from_event(
     if slots.get("body_parts"):
         return parts, "context_rule"
     return parts, "verb_prior"
+
+
+def _fold_attached_posture_actions(
+    events: Sequence[MotionEvent],
+    tokens: Sequence[str],
+    surface_tokens: Sequence[str],
+    caption: str,
+) -> List[MotionEvent]:
+    """Keep a subordinate, overlapping posture as its locomotion event's slot.
+
+    Only an explicit ``while/whilst`` followed by a non-finite posture form
+    qualifies. Shared body parts alone do not prove that two predicates are one
+    action: ``walk while kicking`` and finite ``walk while they squat`` remain
+    independent events. The attached posture keeps source-token provenance but
+    receives no separate duration or parallel-group membership.
+
+    Args:
+        events: Parsed events in source order, modified only for matched owners.
+        tokens: Caption-aligned normalized tokens.
+        surface_tokens: Original lowercased token forms.
+        caption: Original caption for a sentence-boundary guard.
+
+    Returns:
+        A new list with matched posture predicates folded into their owner.
+    """
+
+    locomotion_verbs = {
+        "back", "jog", "move", "pace", "run", "shuffle", "sidestep",
+        "step", "stroll", "walk",
+    }
+    posture_verbs = {"crouch", "squat"}
+    allowed_intervening = {"deeply", "partially", "slightly", "still"}
+    word_matches = list(re.finditer(r"[A-Za-z0-9\-']+", caption))
+    if len(word_matches) != len(tokens) or len(surface_tokens) != len(tokens):
+        return list(events)
+
+    kept: List[MotionEvent] = []
+    for event in events:
+        owner = kept[-1] if kept else None
+        if owner is None or owner.verb not in locomotion_verbs or event.verb not in posture_verbs:
+            kept.append(event)
+            continue
+        idx = event.trigger_idx
+        if (
+            event.relation_to_prev != "parallel"
+            or event.relation_source != "explicit_cue"
+            or idx <= owner.trigger_idx
+            or event.local_start != idx
+            or event.local_end is None
+            or owner.local_start is None
+            or owner.local_end is None
+            or event.slots.get("repeat_count")
+            or "lower" not in set(owner.parts_hint) & set(event.parts_hint)
+            or not surface_tokens[idx].endswith(("ing", "ed"))
+        ):
+            kept.append(event)
+            continue
+        cue_idx = idx - 1
+        while cue_idx > owner.local_end and tokens[cue_idx] in allowed_intervening:
+            cue_idx -= 1
+        if (
+            cue_idx <= owner.local_end
+            or tokens[cue_idx] not in {"while", "whilst"}
+            or any(tok not in allowed_intervening for tok in tokens[cue_idx + 1 : idx])
+        ):
+            kept.append(event)
+            continue
+        raw_gap = caption[
+            word_matches[owner.trigger_idx].end() : word_matches[idx].start()
+        ]
+        if re.search(r"[.!?;]", raw_gap):
+            kept.append(event)
+            continue
+
+        modifier = {
+            "verb": event.verb,
+            "trigger_text": surface_tokens[idx],
+            "trigger_start": idx,
+            "trigger_end": idx,
+            "phrase_start": cue_idx,
+            "phrase_end": event.local_end,
+            "construction": "while_posture",
+        }
+        owner.slots.setdefault("modifier_actions", []).append(modifier)
+        owner.modifier_action_sources.append(event.verb_source)
+        owner.parts_hint = [
+            part for part in PART4_NAMES
+            if part in set(owner.parts_hint) | set(event.parts_hint)
+        ]
+        owner.parts_source = "context_rule"
+        owner.local_end = event.local_end
+        local_tokens = list(tokens[owner.local_start : owner.local_end + 1])
+        owner.local_text = " ".join(local_tokens)
+        trigger_start = owner.trigger_local_start or 0
+        trigger_end = owner.trigger_local_end if owner.trigger_local_end is not None else trigger_start
+        modifier_tokens = local_tokens[:trigger_start] + local_tokens[trigger_end + 1 :]
+        owner.modifier_text = " ".join(_trim_span(modifier_tokens))
+    return kept
 
 
 def extract_motion_events(
@@ -3893,6 +4115,11 @@ def extract_motion_events(
                     and (
                         canonical_verb in {"dash", "jog", "run", "sidestep", "walk"}
                         or (
+                            canonical_verb == "back"
+                            and trig_idx + 1 < len(tokens)
+                            and tokens[trig_idx + 1] == "up"
+                        )
+                        or (
                             previous_verb == "pivot"
                             and canonical_verb == "step"
                             and "more" in gap
@@ -4025,6 +4252,18 @@ def extract_motion_events(
             else:
                 relation_source = "implicit_clause_rule"
         slots = _extract_slots(local_tokens, extra_slots=extra_slots)
+        if (
+            canonical_verb == "back"
+            and trig_idx + 1 < len(tokens)
+            and tokens[trig_idx + 1] == "up"
+        ):
+            # In ``backs up [a few steps]``, ``up`` is a retreat particle,
+            # not a vertical direction or evidence of stairs.  The verb is
+            # lower-body locomotion, unlike nominal ``back`` in ``their back``.
+            slots["direction"] = "backward"
+            slots["effector"] = "lower"
+            if not any(token in {"stair", "stairs", "upstairs", "downstairs"} for token in local_tokens):
+                slots.pop("terrain", None)
         if "repeat_count" not in slots:
             gait_unit_counts = [
                 action["unit_count"]
@@ -4417,7 +4656,9 @@ def extract_motion_events(
         )
         prev_trigger_idx = trig_idx
         prev_end = end
-    return events
+    return _fold_attached_posture_actions(
+        events, tokens, caption_surfaces, record.caption
+    )
 
 
 def parse_motion_text_events(
@@ -4428,6 +4669,7 @@ def parse_motion_text_events(
     allowed_verbs: Optional[Iterable[str]] = None,
     open_vocab: bool = False,
     use_caption_nlp: bool = False,
+    use_optional_nltk: bool = False,
 ) -> Tuple[ParsedTextLine, List[MotionEvent]]:
     """Parse one text record and extract its motion events.
 
@@ -4441,6 +4683,8 @@ def parse_motion_text_events(
             explicit ``allowed_verbs`` still takes precedence.
         use_caption_nlp: Reprocess the caption locally instead of trusting a
             provided HumanML3D lemma/POS sequence.
+        use_optional_nltk: Opt into installed NLTK POS/WordNet evidence instead
+            of the default deterministic local rules for caption processing.
 
     Returns:
         ``(record, events)`` where ``record`` preserves text/token metadata and
@@ -4453,6 +4697,7 @@ def parse_motion_text_events(
         file_id=file_id,
         line_idx=line_idx,
         use_caption_nlp=use_caption_nlp,
+        use_optional_nltk=use_optional_nltk,
     )
     events = extract_motion_events(record, allowed_verbs=allowed_verbs, open_vocab=open_vocab)
     return record, events
@@ -4465,6 +4710,7 @@ def iter_text_lines(
     allowed_verbs: Optional[Iterable[str]] = None,
     open_vocab: bool = False,
     use_caption_nlp: bool = False,
+    use_optional_nltk: bool = False,
 ) -> Iterable[Tuple[ParsedTextLine, List[MotionEvent]]]:
     """Yield parsed records and events for each nonblank source line.
 
@@ -4483,4 +4729,5 @@ def iter_text_lines(
             allowed_verbs=allowed_verbs,
             open_vocab=open_vocab,
             use_caption_nlp=use_caption_nlp,
+            use_optional_nltk=use_optional_nltk,
         )

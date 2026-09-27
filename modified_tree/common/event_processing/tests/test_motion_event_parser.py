@@ -244,6 +244,78 @@ class MotionEventParserRulesTest(unittest.TestCase):
         )
         self.assertEqual([event.verb for event in events], ["climb"])
 
+    def test_counted_step_noun_after_back_up_does_not_split_event(self):
+        caption = (
+            "a person casually walks forwards, turns around, walks back, "
+            "turns to the left, and backs up a few steps while raising both "
+            "forearms level with the floor."
+        )
+        _, events = parse_motion_text_events(
+            caption, open_vocab=True, use_caption_nlp=True
+        )
+        self.assertEqual(
+            [event.verb for event in events],
+            ["walk", "turn", "walk", "turn", "back", "raise"],
+        )
+        self.assertEqual(events[4].relation_to_prev, "seq")
+        self.assertEqual(events[4].parts_hint, ["lower"])
+        self.assertEqual(events[4].slots.get("direction"), "backward")
+        self.assertNotIn("terrain", events[4].slots)
+        self.assertEqual(events[5].relation_to_prev, "parallel")
+
+        events = parse_tagged(
+            "the person backs up three steps",
+            "the/DET person/NOUN back/VERB up/ADP three/NUM step/VB_HEUR",
+            open_vocab=True,
+        )
+        self.assertEqual([event.verb for event in events], ["back"])
+        self.assertEqual(events[0].parts_hint, ["lower"])
+
+    def test_back_and_step_keep_distinct_grammatical_roles(self):
+        cases = [
+            ("a person walks back then stands up", ["walk", "stand_up"]),
+            ("a person backs up while raising both arms", ["back", "raise"]),
+            ("a person steps back then walks forward", ["step", "walk"]),
+            ("a person takes two steps back", ["step"]),
+            (
+                "a person is sitting, stands up, steps out, turns around, step back and sits down",
+                ["sit", "stand_up", "step", "turn", "step", "sit"],
+            ),
+            ("the person bends down and then back up", ["bend"]),
+            ("a person points at the back of their head", ["point"]),
+            ("a person stands with their back to the camera", ["stand"]),
+        ]
+        for caption, expected in cases:
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption, open_vocab=True, use_caption_nlp=True
+                )
+                self.assertEqual([event.verb for event in events], expected)
+
+        for caption in (
+            "a person points at the back of their head",
+            "a person stands with their back to the camera",
+        ):
+            _, events = parse_motion_text_events(
+                caption, open_vocab=True, use_caption_nlp=True
+            )
+            self.assertNotIn("direction", events[0].slots)
+            self.assertNotIn("back", events[0].slots.get("manner", []))
+
+        _, events = parse_motion_text_events(
+            "a person walks back then stands up",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual(events[0].slots.get("direction"), "backward")
+
+        _, events = parse_motion_text_events(
+            "a person skips several steps to the right, several steps to the left",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["skip", "step"])
+
     def test_locomotion_step_units_are_not_duplicate_events(self):
         events = parse_tagged(
             "they climb up four steps then walk down the steps",
@@ -429,7 +501,6 @@ class MotionEventParserRulesTest(unittest.TestCase):
             "trying": "try",
             "drying": "dry",
             "applying": "apply",
-            "having": "hav",
             "preparing": "prepar",
         }
         for surface, lemma in counterexamples.items():
@@ -1991,6 +2062,87 @@ class MotionEventParserRulesTest(unittest.TestCase):
         self.assertEqual(events[0].verb, "fire")
         self.assertEqual(events[0].slots["modifier_actions"][0]["verb"], "sweep")
 
+    def test_while_posture_on_same_lower_body_is_a_modifier_action(self):
+        events = parse_tagged(
+            "they walk forward while squatting, then stand up",
+            "they/PRON walk/VERB forward/ADV while/SCONJ squat/VBG then/ADV stand/VERB up/ADV",
+            open_vocab=True,
+        )
+        self.assertEqual([event.verb for event in events], ["walk", "stand_up"])
+        self.assertEqual(events[0].local_text, "walk forward while squat")
+        self.assertEqual(events[0].parts_hint, ["spine", "lower"])
+        self.assertEqual(
+            events[0].slots.get("modifier_actions"),
+            [{
+                "verb": "squat",
+                "trigger_text": "squatting",
+                "trigger_start": 4,
+                "trigger_end": 4,
+                "phrase_start": 3,
+                "phrase_end": 4,
+                "construction": "while_posture",
+            }],
+        )
+        self.assertEqual(events[1].relation_to_prev, "then")
+
+        events = parse_tagged(
+            "they walk while crouched",
+            "they/PRON walk/VERB while/SCONJ crouch/VBN",
+            open_vocab=True,
+        )
+        self.assertEqual([event.verb for event in events], ["walk"])
+        self.assertEqual(events[0].slots["modifier_actions"][0]["verb"], "crouch")
+
+    def test_while_posture_modifier_keeps_independent_same_part_actions(self):
+        cases = [
+            (
+                "they walk while kicking",
+                "they/PRON walk/VERB while/SCONJ kick/VBG",
+                ["walk", "kick"],
+            ),
+            (
+                "they walk while they squat",
+                "they/PRON walk/VERB while/SCONJ they/PRON squat/VERB",
+                ["walk", "squat"],
+            ),
+            (
+                "they walk then squat",
+                "they/PRON walk/VERB then/ADV squat/VERB",
+                ["walk", "squat"],
+            ),
+            (
+                "they walk while raising both arms",
+                "they/PRON walk/VERB while/SCONJ raise/VBG both/DET arm/NOUN",
+                ["walk", "raise"],
+            ),
+        ]
+        for caption, tags, expected in cases:
+            with self.subTest(caption=caption):
+                events = parse_tagged(caption, tags, open_vocab=True)
+                self.assertEqual([event.verb for event in events], expected)
+                self.assertNotIn("modifier_actions", events[0].slots)
+
+    def test_slide15_walk_while_squatting_keeps_order_without_extra_chunk(self):
+        caption = "a person stands up from the ground, walks backwards, squats down, walks forward while squatting, and then stands up."
+        events = parse_tagged(
+            caption,
+            "a/DET person/NOUN stand/VERB up/ADV from/ADP the/DET ground/NOUN walk/VERB backward/ADV squat/VERB down/ADV walk/VERB forward/ADV while/SCONJ squat/VBG and/CCONJ then/ADV stand/VERB up/ADV",
+            open_vocab=True,
+        )
+        self.assertEqual(
+            [event.verb for event in events],
+            ["stand_up", "walk", "squat", "walk", "stand_up"],
+        )
+        self.assertEqual(events[3].slots["modifier_actions"][0]["verb"], "squat")
+        self.assertEqual(events[3].slots["modifier_actions"][0]["construction"], "while_posture")
+        self.assertEqual(events[4].relation_to_prev, "then")
+
+        _, raw_events = parse_motion_text_events(
+            caption, open_vocab=True, use_caption_nlp=True
+        )
+        self.assertEqual([event.verb for event in raw_events], [event.verb for event in events])
+        self.assertEqual(raw_events[3].slots["modifier_actions"][0]["verb"], "squat")
+
     def test_exact_typos_and_forearm_ellipsis_are_guarded(self):
         events = parse_tagged(
             "person standind gestruring moving an object",
@@ -2461,6 +2613,47 @@ class MotionEventParserRulesTest(unittest.TestCase):
         )
         self.assertNotIn("effector", events[0].slots)
         self.assertEqual(events[0].parts_hint, ["lower"])
+
+    def test_polyfunctional_object_and_locative_nouns_are_not_actions(self):
+        cases = [
+            ("a person pours a drink into a glass", ["pour"]),
+            ("a person holds a drink and walks forward", ["hold", "walk"]),
+            ("a person jogs in one place", ["jog"]),
+            ("a person stands on the place", ["stand"]),
+            ("a person moves objects from one place to another", ["move"]),
+            ("a person waves their arms all over the place", ["wave"]),
+            ("a person jumps twice in a row", ["jump"]),
+            ("a person walks in circles", ["walk"]),
+            ("a person holds the railing while climbing stairs", ["hold", "climb"]),
+        ]
+        for caption, expected in cases:
+            with self.subTest(caption=caption):
+                self.assertEqual(
+                    [event.verb for event in parse_motion_text_events(caption, open_vocab=True)[1]],
+                    expected,
+                )
+
+    def test_polyfunctional_words_keep_asserted_actions(self):
+        self.assertEqual(_open_vocab_verb_lemma("having"), "have")
+        cases = [
+            ("a person takes a drink of water", ["drink"]),
+            ("a person is having a drink", ["drink"]),
+            ("a person walks while having their hands up", ["walk"]),
+            ("a person is having a conversation", []),
+            ("a person drinks from a cup", ["drink"]),
+            ("a person makes a drinking motion", ["drink"]),
+            ("a person places their hand on the table", ["place"]),
+            ("a person walks forward to place an object on the table", ["walk", "place"]),
+            ("a person rows a boat while standing", ["row", "stand"]),
+            ("a person circles around a chair", ["circle"]),
+            ("a person is railing against an unfair rule", ["rail"]),
+        ]
+        for caption, expected in cases:
+            with self.subTest(caption=caption):
+                self.assertEqual(
+                    [event.verb for event in parse_motion_text_events(caption, open_vocab=True)[1]],
+                    expected,
+                )
 
 
 if __name__ == "__main__":

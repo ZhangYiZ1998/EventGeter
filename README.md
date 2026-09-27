@@ -79,8 +79,9 @@ python -m pip install --upgrade pip
 The following features have extra dependencies:
 
 - Active-part mask helpers and the complete regression suite require PyTorch.
-- Local POS tagging and WordNet lemmatization can optionally use NLTK. When NLTK or its data is
-  absent, the parser falls back to deterministic local token and morphology rules.
+- Local POS tagging and WordNet lemmatization can optionally use NLTK. The parser
+  defaults to deterministic local token and morphology rules even when NLTK is
+  installed; pass `use_optional_nltk=True` to opt into it.
 
 Install them only if those features are needed:
 
@@ -91,8 +92,9 @@ python -m nltk.downloader averaged_perceptron_tagger_eng wordnet
 ```
 
 The snapshot was verified with Python 3.13.5 and PyTorch 2.13.0+cu130, without NLTK installed.
-Installing NLTK can change token lemmas or POS evidence, so pin the Python/NLTK versions and NLTK
-resources when exact reproducibility matters.
+Opting into NLTK can change token lemmas or POS evidence, so pin the Python/NLTK versions and NLTK
+resources when exact reproducibility matters. Simply installing NLTK no longer changes default
+parser output.
 
 ## Main Python API
 
@@ -106,6 +108,7 @@ record, events = parse_motion_text_events(
     allowed_verbs=None,
     open_vocab=False,
     use_caption_nlp=False,
+    use_optional_nltk=False,
 )
 ```
 
@@ -118,7 +121,9 @@ Arguments:
 - `open_vocab`: enables conservative POS/morphology-supported discovery of verbs outside
   `verb2parts`.
 - `use_caption_nlp`: ignores any supplied HumanML3D lemma/POS field and processes the caption with
-  the locally available NLP backend.
+  deterministic local rules by default.
+- `use_optional_nltk`: opts into installed NLTK POS/WordNet evidence during caption processing;
+  leave false for environment-independent default output.
 
 The return value is `(ParsedTextLine, list[MotionEvent])`. Events are ordered by textual trigger
 position, not reconstructed chronological order.
@@ -191,11 +196,19 @@ The same field preserves counted gait units such as `stride` in “walks taking 
 `construction="counted_gait_unit"`. A modifier action is not an independent event: it has no
 duration, relation, parallel membership, or body-part label of its own.
 
+An explicit attached posture can use the same slot: “walks forward while squatting” produces
+one `walk` event whose `local_text` includes `while squat`, and a `squat` modifier action with
+`construction="while_posture"`. This guarded interpretation requires a non-finite subordinate
+posture (`squatting`/`crouching`/`crouched`), a locomotion owner, an explicit `while/whilst` cue,
+and overlapping lower-body parts. Merely sharing a body region does not merge independently
+asserted actions: “walk while kicking” and “walk while they squat” remain separate events.
+
 Parser evidence provenance is available separately through `event.provenance_dict()` or
 `event.to_dict(include_provenance=True)`. Default `to_dict()` output remains semantic-only.
 
-Parallel actions are represented as separate events connected by
-`relation_to_prev="parallel"`; the parser does not combine two predicates into one event object.
+Independent parallel actions are represented as separate events connected by
+`relation_to_prev="parallel"`; the attached-posture case above is a deliberate
+modifier-slot exception.
 Repetition counts describe textual instructions (for example, “three times”), not observed cycles
 in a motion sequence.
 
@@ -334,6 +347,19 @@ numeric confidence: rule provenance has not been calibrated as a probability of 
 The audited controlled-policy candidate and its automatic sidecar are in
 `artifacts/humanml3d_text_events_v2/`. Its schema remains compatible with v1, but the label policy
 is versioned separately; see its README and `audit_v2.md` before using it for weak supervision.
+The saved v2 export is frozen: later parser fixes to polyfunctional `back`/`step` contexts
+and guarded nominal uses of `place`, `row`, `circle`, `drink`, and `rail` are covered by
+regression tests but are **not** reflected in that JSONL or its paired quality sidecar.
+Run a new versioned export before using those later fixes as corpus-wide training labels; do not
+overwrite the audited v2 files or reuse their hashes.
+
+A bounded review against the frozen non-mirrored captions found noun-frame false events
+in `in one place`/`from one place`, `in circles`, `in a row`, `a drink` as an object,
+and `a railing` as a support. The guarded rules remove these extra events while keeping
+predicates such as `places a hand`, `rows a boat`, `circles a chair`, and `takes a
+drink`. The `having` inflection is also normalized to `have`, preventing a spurious
+`hav` event. Ambiguous action nouns such as `the sign of the cross` are not globally
+suppressed: in some captions they denote the described hand gesture.
 
 The frozen `events.jsonl` is tracked with Git LFS because it is larger than
 GitHub's normal per-file limit. Install Git LFS before cloning or pulling this
@@ -397,7 +423,7 @@ and recorded artifact hashes.
 
 ## Verification
 
-Install PyTorch, then run the 98-test parser regression suite and 5 sidecar tests from this
+Install PyTorch, then run the 102-test parser regression suite and 5 sidecar tests from this
 directory:
 
 ```bash
@@ -406,7 +432,7 @@ python modified_tree/common/event_processing/tests/test_motion_event_parser.py
 python tools/tests/test_text_event_quality.py
 ```
 
-The expected results are `Ran 98 tests ... OK` and `Ran 5 tests ... OK`.
+The expected results are `Ran 102 tests ... OK` and `Ran 5 tests ... OK`.
 
 Replay the saved 218-record text-event checkpoint with:
 
