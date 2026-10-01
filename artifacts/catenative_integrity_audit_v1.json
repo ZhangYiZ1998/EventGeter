@@ -1,0 +1,20 @@
+{
+  "schema_version": "eventgeter.catenative_integrity_audit.v1",
+  "audit_date": "2026-10-01",
+  "parser_sha256": "a2da2eef9dfd2b3daccd32e050d92dabf485bb3f4d4286f557d391734bdf2298",
+  "dataset": "HumanML3D/texts",
+  "counts": {
+    "nonempty_lines": 87386,
+    "audited_lines": 23436,
+    "events": 65009,
+    "frame:aspect": 2364,
+    "frame:evidential": 1598,
+    "frame:modality": 632,
+    "frame:simulation": 140,
+    "body_part_purpose_modifiers": 314,
+    "termination_complements": 96
+  },
+  "residual_top_level_pairs": {},
+  "violations": [],
+  "passed": true
+}

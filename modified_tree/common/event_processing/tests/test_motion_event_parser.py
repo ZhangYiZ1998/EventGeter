@@ -510,6 +510,10 @@ class MotionEventParserRulesTest(unittest.TestCase):
     def test_attached_aspect_and_modality_carriers_collapse_to_complements(self):
         cases = [
             ("a person continues to walk", ["walk"], "aspect", "continue"),
+            ("a person continues walking", ["walk"], "aspect", "continue"),
+            ("a person begins walking", ["walk"], "aspect", "begin"),
+            ("a person starts jumping", ["jump"], "aspect", "start"),
+            ("a person keeps walking", ["walk"], "aspect", "keep"),
             ("a person resumes walking", ["walk"], "aspect", "resume"),
             ("a person attempts to push", ["push"], "modality", "attempt"),
             ("a person tries waving", ["wave"], "modality", "try"),
@@ -538,6 +542,125 @@ class MotionEventParserRulesTest(unittest.TestCase):
                     use_caption_nlp=True,
                 )
                 self.assertEqual([event.verb for event in events], expected)
+
+    def test_simulation_and_evidential_carriers_promote_concrete_complements(self):
+        cases = [
+            ("a person pretends to fly", "fly", "simulation", "pretend"),
+            ("a person pretends flying", "fly", "simulation", "pretend"),
+            ("a person simulates punching", "punch", "simulation", "simulate"),
+            ("a person practices throwing", "throw", "simulation", "practice"),
+            ("a person appears to walk", "walk", "evidential", "appear"),
+            ("a person intends to kick", "kick", "modality", "intend"),
+        ]
+        for caption, verb, slot, value in cases:
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption,
+                    open_vocab=True,
+                    use_caption_nlp=True,
+                )
+                self.assertEqual([event.verb for event in events], [verb])
+                self.assertEqual(events[0].slots.get(slot), value)
+
+        _, events = parse_motion_text_events(
+            "a person pretends, then throws something",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["pretend", "throw"])
+        self.assertNotIn("simulation", events[1].slots)
+
+        _, events = parse_motion_text_events(
+            "a person seems to be practicing kicking",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["kick"])
+        self.assertEqual(events[0].slots.get("evidential"), "seem")
+        self.assertEqual(events[0].slots.get("simulation"), "practice")
+
+        _, events = parse_motion_text_events(
+            "a person continues to start jumping",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["jump"])
+        self.assertEqual(events[0].slots.get("aspect"), "start")
+        self.assertEqual(
+            events[0].slots.get("aspect_chain"), ["continue", "start"]
+        )
+
+    def test_body_part_purpose_carrier_becomes_modifier_of_concrete_action(self):
+        cases = [
+            ("a person moves the legs to kick", "kick", "move", "lower"),
+            ("a person lifts a leg to kick", "kick", "lift", "lower"),
+            ("a person raises both arms to wave", "wave", "raise", "arms"),
+            ("a person moves the right hand to touch the head", "touch", "move", "hands"),
+        ]
+        for caption, core, carrier, effector in cases:
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption,
+                    open_vocab=True,
+                    use_caption_nlp=True,
+                )
+                self.assertEqual([event.verb for event in events], [core])
+                self.assertEqual(events[0].slots.get("effector"), effector)
+                modifier = events[0].slots["modifier_actions"][0]
+                self.assertEqual(modifier["verb"], carrier)
+                self.assertEqual(
+                    modifier["construction"], "body_part_purpose_carrier"
+                )
+
+        counterexamples = {
+            "a person moves forward to kick a ball": ["move", "kick"],
+            "a person moves the legs then kicks": ["move", "kick"],
+            "a person moves the legs, then kicks": ["move", "kick"],
+        }
+        for caption, expected in counterexamples.items():
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption,
+                    open_vocab=True,
+                    use_caption_nlp=True,
+                )
+                self.assertEqual([event.verb for event in events], expected)
+
+    def test_termination_carrier_keeps_core_and_records_affected_action(self):
+        cases = [
+            ("a person stops punching", "stop", "punch", ["lhand", "rhand"]),
+            ("a person finishes walking", "finish", "walk", ["lower"]),
+            ("a person ceases walking", "cease", "walk", ["lower"]),
+            ("a person quits walking", "quit", "walk", ["lower"]),
+        ]
+        for caption, core, complement, parts in cases:
+            with self.subTest(caption=caption):
+                _, events = parse_motion_text_events(
+                    caption,
+                    open_vocab=True,
+                    use_caption_nlp=True,
+                )
+                self.assertEqual([event.verb for event in events], [core])
+                self.assertEqual(
+                    events[0].slots["complement_action"]["verb"], complement
+                )
+                self.assertEqual(events[0].parts_hint, parts)
+
+        _, events = parse_motion_text_events(
+            "a person stops to wave",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["stop", "wave"])
+        self.assertEqual(events[1].relation_to_prev, "seq")
+
+        _, events = parse_motion_text_events(
+            "a person punches with the right hand, then stops punching",
+            open_vocab=True,
+            use_caption_nlp=True,
+        )
+        self.assertEqual([event.verb for event in events], ["punch", "stop"])
+        self.assertEqual(events[1].parts_hint, ["rhand"])
 
     def test_asserted_atomic_action_nouns_are_bounded_and_canonicalized(self):
         cases = [
@@ -990,6 +1113,14 @@ class MotionEventParserRulesTest(unittest.TestCase):
         self.assertEqual(events[2].relation_to_prev, "seq")
 
     def test_use_carrier_supplies_effector_to_concrete_action(self):
+        events = parse_tagged(
+            "they use their right hand to rub something",
+            "they/PRON use/VERB their/DET right/ADJ hand/NOUN to/PART rub/VERB something/NOUN",
+            open_vocab=True,
+        )
+        self.assertEqual([event.verb for event in events], ["rub"])
+        self.assertEqual(events[0].parts_hint, ["rhand"])
+
         events = parse_tagged(
             "they use their right hand to tap the left wrist",
             "they/PRON use/VERB their/DET right/ADJ hand/NOUN to/PART tap/VERB the/DET left/ADJ wrist/NOUN",

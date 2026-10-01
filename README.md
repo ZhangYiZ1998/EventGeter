@@ -174,7 +174,8 @@ Each `MotionEvent.to_dict()` contains:
 - `local_start`, `local_end`: inclusive global token span for `local_text`.
 - `trigger_local_start`, `trigger_local_end`: inclusive trigger offsets inside `local_text`.
 - `slots`: structured evidence when present, such as `side`, `manner`, `direction`, `body_parts`,
-  `effector`, `target_relation`, `target`, `repeat_count`, or phrase-alias metadata.
+  `effector`, `target_relation`, `target`, `repeat_count`, `aspect`, `modality`, `simulation`,
+  `evidential`, `modifier_actions`, `complement_action`, or phrase-alias metadata.
 
 An attached action that describes how the core event is performed is retained in
 `slots.modifier_actions` instead of being emitted as a second event. For example,
@@ -202,6 +203,39 @@ one `walk` event whose `local_text` includes `while squat`, and a `squat` modifi
 posture (`squatting`/`crouching`/`crouched`), a locomotion owner, an explicit `while/whilst` cue,
 and overlapping lower-body parts. Merely sharing a body region does not merge independently
 asserted actions: “walk while kicking” and “walk while they squat” remain separate events.
+
+### Non-finite complement and carrier policy
+
+English catenative/open-complement constructions can contain two verb forms without denoting two
+independently timed motion events. The parser therefore uses a closed, corpus-audited carrier
+policy rather than assuming either that the first verb is always the head or that every `to V` /
+`V-ing` pair should merge:
+
+| Construction family | Event head | Retained evidence |
+|---|---|---|
+| `begin/start/continue/keep/resume + V` | concrete `V` | `slots.aspect` |
+| `attempt/intend/try + V` | concrete `V` | `slots.modality` |
+| `pretend/simulate/mimic/practice + V` | concrete `V` | `slots.simulation` |
+| `appear/seem + V` | concrete `V` | `slots.evidential` |
+| `use <body part> to V` | concrete `V` | effector and side slots |
+| `move/lift/raise/lower/bring/extend <body part> to V` | concrete `V` | carrier in `slots.modifier_actions` |
+| `stop/finish/cease/quit V-ing` | termination verb | affected action in `slots.complement_action` |
+
+Nested carriers remain one event. The nearest carrier stays in the scalar slot,
+while repeated carriers of the same class are preserved outside-in in a chain;
+for example, “continues to start jumping” yields core `jump`,
+`aspect="start"`, and `aspect_chain=["continue", "start"]`.
+
+For example, “moves the legs to kick” produces one `kick` event. Its `move` setup is stored with
+`construction="body_part_purpose_carrier"`, and its lower-body evidence is inherited by `kick`.
+The anatomy requirement prevents an unrelated purpose clause from collapsing: “moves forward to
+kick” remains `move` followed by `kick`.
+
+Termination has the opposite head direction. “Stops punching” produces one `stop` event with
+`complement_action.verb="punch"`; the complement also supplies the hand-part hint. In contrast,
+“stops to wave” means stopping in order to wave and remains two sequential events. Explicit
+punctuation, a new subject, or temporal markers likewise prevent attachment. These policies cover
+the frequent HumanML3D families; they are not intended as an exhaustive English verb-pattern list.
 
 Parser evidence provenance is available separately through `event.provenance_dict()` or
 `event.to_dict(include_provenance=True)`. Default `to_dict()` output remains semantic-only.
@@ -423,7 +457,7 @@ and recorded artifact hashes.
 
 ## Verification
 
-Install PyTorch, then run the 102-test parser regression suite and 5 sidecar tests from this
+Install PyTorch, then run the 108-test parser regression suite and 5 sidecar tests from this
 directory:
 
 ```bash
@@ -432,7 +466,21 @@ python modified_tree/common/event_processing/tests/test_motion_event_parser.py
 python tools/tests/test_text_event_quality.py
 ```
 
-The expected results are `Ran 102 tests ... OK` and `Ran 5 tests ... OK`.
+The expected results are `Ran 108 tests ... OK` and `Ran 5 tests ... OK`.
+
+To verify that attached carriers and complements are not also emitted as duplicate top-level
+events, run the caption-only full-corpus integrity audit against a local HumanML3D checkout:
+
+```bash
+PYTHONPATH=modified_tree/datasets:modified_tree/common/data_utils \
+python tools/audit_catenative_event_integrity.py \
+  --texts-root /path/to/HumanML3D/texts
+```
+
+The 2026-10-01 audit examined all 87,386 nonempty text lines, selected 23,436 carrier-relevant
+lines, and found no leaked carrier events, leaked complement events, residual foldable event pairs,
+invalid spans, or non-JSON event fields. Its compact result is preserved in
+`artifacts/catenative_integrity_audit_v1.json`.
 
 Replay the saved 218-record text-event checkpoint with:
 
@@ -457,7 +505,7 @@ See `artifacts/humanml3d_text_events_v2/audit_v2.md` for the full delta and know
 
 Validated source hashes at extraction time:
 
-- `motion_event_parser.py`: `6155bc909d447cf06d617a03a460bbcc3aba2fe120261acde10fb2ca860cbf18`
+- `motion_event_parser.py`: `a2da2eef9dfd2b3daccd32e050d92dabf485bb3f4d4286f557d391734bdf2298`
 - `active_parts.py`: `574461c9292a876a073fb43a99f643feb2f718049d06e6b8e4a41df36fedfacb`
 - `part_assign.py`: `c9124f1391e0cf986aca7cbf07dbc351bd8068c4d5f1c80619f9c9fb4e4bc678`
 

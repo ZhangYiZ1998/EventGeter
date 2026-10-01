@@ -205,6 +205,39 @@ BODY_PART_CANONICAL = {
     "ankles": "ankle",
 }
 
+# Non-finite complement frames do not all have the same event semantics.  These
+# closed, corpus-audited families promote the concrete complement to the event
+# head and retain the preceding catenative verb as a semantic slot.  Termination
+# frames are deliberately excluded: ``stop punching`` is headed by ``stop``.
+COMPLEMENT_HEAD_CARRIERS = {
+    "begin": ("aspect", "begin"),
+    "start": ("aspect", "start"),
+    "continue": ("aspect", "continue"),
+    "keep": ("aspect", "keep"),
+    "resume": ("aspect", "resume"),
+    "attempt": ("modality", "attempt"),
+    "intend": ("modality", "intend"),
+    "try": ("modality", "try"),
+    "mimic": ("simulation", "mimic"),
+    "practice": ("simulation", "practice"),
+    "pretend": ("simulation", "pretend"),
+    "simulate": ("simulation", "simulate"),
+    "appear": ("evidential", "appear"),
+    "seem": ("evidential", "seem"),
+}
+
+# A body-part displacement can be the realization/setup of the following
+# purpose predicate rather than a separately timed event.  The anatomy guard is
+# essential: ``move forward to kick`` remains two events.
+BODY_PART_PURPOSE_CARRIERS = {
+    "bring", "extend", "lift", "lower", "move", "raise",
+}
+
+# Unlike the carrier families above, these predicates denote the termination
+# boundary itself.  Their directly attached -ing complement is retained as the
+# action being terminated, not promoted to a second event.
+TERMINATION_HEAD_CARRIERS = {"cease", "finish", "quit", "stop"}
+
 RELATION_PATTERNS = [
     (("in", "front", "of"), "in_front_of"),
     (("on",), "on"),
@@ -408,6 +441,9 @@ _IRREGULAR_VERB_FORMS = {
     "brought": "bring",
     "came": "come",
     "coming": "come",
+    "ceased": "cease",
+    "ceases": "cease",
+    "ceasing": "cease",
     "did": "do",
     "does": "do",
     "doing": "do",
@@ -533,6 +569,7 @@ OPEN_VOCAB_SILENT_E_BASE_FORMS = {
     "angle",
     "argue",
     "cause",
+    "cease",
     "celebrate",
     "choke",
     "complete",
@@ -821,7 +858,8 @@ class MotionEvent:
     uses names from ``mask4=[spine,lhand,rhand,lower]``. ``relation_to_prev`` is one
     of ``parallel``, ``before``, ``after``, ``then``, ``seq``, or ``None``. ``slots``
     may contain side, manner, body-parts, direction, target relation/target,
-    effector, and phrase-alias metadata such as style.
+    effector, catenative-frame metadata, attached/complement actions, and
+    phrase-alias metadata such as style.
     """
 
     verb: str
@@ -1573,6 +1611,12 @@ def _detect_trigger_candidates(
             "she",
             "they",
         }
+        controlled_infinitive_context = (
+            prev_token == "to"
+            and i >= 2
+            and _open_vocab_verb_lemma(tokens[i - 2])
+            in COMPLEMENT_HEAD_CARRIERS
+        )
         open_predicate = open_vocab and (
             _is_verb_pos(pos)
             or lemma.endswith("ing")
@@ -1581,6 +1625,7 @@ def _detect_trigger_candidates(
             or (lemma == "set" and "down" in tokens[i + 1 : i + 5])
             or (surface.endswith("s") and len(surface) > 3 and finite_predicate_context)
             or (lemma in OPEN_VOCAB_BASE_PREDICATE_FORMS and explicit_clause_subject)
+            or controlled_infinitive_context
         )
         if open_predicate and lemma not in verb2parts:
             lemma = _open_vocab_verb_lemma(lemma)
@@ -2072,6 +2117,99 @@ def _relation_from_gap(gap_tokens: Sequence[str]) -> Optional[str]:
     return None
 
 
+def _raw_tokens_cross_punctuation(
+    caption: Optional[str], left_idx: int, right_idx: int
+) -> bool:
+    """Return whether two word-token indices cross a clause boundary.
+
+    Args:
+        caption: Original caption whose word order matches the normalized tokens.
+        left_idx: Index of the earlier word token.
+        right_idx: Index of the later word token.
+
+    Returns:
+        True when sentence punctuation, a semicolon, or a comma occurs between
+        the two words. Missing or misaligned source text conservatively returns
+        false; the caller must still apply token-level boundary guards.
+    """
+
+    if not caption or left_idx < 0 or right_idx <= left_idx:
+        return False
+    matches = list(re.finditer(r"[A-Za-z0-9\-']+", caption))
+    if right_idx >= len(matches):
+        return False
+    raw_gap = caption[matches[left_idx].end() : matches[right_idx].start()]
+    return bool(re.search(r"[.!?;,]", raw_gap))
+
+
+def _attached_complement_frame(
+    tokens: Sequence[str],
+    trigger_idx: int,
+    *,
+    surface_tokens: Optional[Sequence[str]] = None,
+    caption: Optional[str] = None,
+) -> Optional[Tuple[int, str, str, str]]:
+    """Recognize a bounded catenative carrier attached to a concrete predicate.
+
+    Accepted shapes are ``carrier V-ing``, ``carrier to V``, and
+    ``carrier to be V-ing``. The complement has no independent subject and may
+    not cross punctuation. This helper classifies only carriers whose complement
+    is the event head; termination predicates are handled in the opposite
+    direction.
+
+    Args:
+        tokens: Caption-aligned normalized tokens.
+        trigger_idx: Token index of the candidate concrete predicate.
+        surface_tokens: Optional original lowercased token forms.
+        caption: Optional original caption for punctuation guards.
+
+    Returns:
+        ``(carrier_idx, carrier_lemma, slot_name, slot_value)`` when matched;
+        otherwise ``None``.
+    """
+
+    if trigger_idx <= 0:
+        return None
+    surface = (
+        _normalize_surface_token(surface_tokens[trigger_idx])
+        if surface_tokens is not None and trigger_idx < len(surface_tokens)
+        else tokens[trigger_idx]
+    )
+    patterns = [
+        (trigger_idx - 1, (), surface.endswith("ing")),
+        (trigger_idx - 2, ("to",), True),
+        (trigger_idx - 3, ("to", "be"), surface.endswith(("ing", "ed"))),
+    ]
+    for carrier_idx, connector, form_ok in patterns:
+        if carrier_idx < 0 or not form_ok:
+            continue
+        carrier = _open_vocab_verb_lemma(tokens[carrier_idx])
+        frame = COMPLEMENT_HEAD_CARRIERS.get(carrier)
+        if frame is None:
+            continue
+        if tuple(tokens[carrier_idx + 1 : trigger_idx]) != connector:
+            continue
+        if _raw_tokens_cross_punctuation(caption, carrier_idx, trigger_idx):
+            continue
+        return carrier_idx, carrier, frame[0], frame[1]
+    return None
+
+
+def _candidate_with_extra_slots(
+    candidate: TriggerCandidate, extra_slots: Dict[str, Any]
+) -> TriggerCandidate:
+    """Copy a trigger candidate while replacing its semantic slot mapping."""
+
+    return TriggerCandidate(
+        trigger_idx=candidate.trigger_idx,
+        canonical_verb=candidate.canonical_verb,
+        extra_slots=extra_slots,
+        trigger_span_start=candidate.trigger_span_start,
+        trigger_span_end=candidate.trigger_span_end,
+        verb_source=candidate.verb_source,
+    )
+
+
 def _prune_contextual_trigger_candidates(
     tokens: Sequence[str],
     triggers: Sequence[TriggerCandidate],
@@ -2102,6 +2240,30 @@ def _prune_contextual_trigger_candidates(
     for idx, item in enumerate(triggers):
         trig_idx = item.trigger_idx
         lemma = item.canonical_verb
+        complement_frames: List[Tuple[int, str, str, str]] = []
+        frame_probe_idx = int(item.trigger_idx)
+        while True:
+            frame = _attached_complement_frame(
+                tokens,
+                frame_probe_idx,
+                surface_tokens=surface_tokens,
+                caption=caption,
+            )
+            if frame is None or frame[0] >= frame_probe_idx:
+                break
+            complement_frames.append(frame)
+            frame_probe_idx = frame[0]
+        if complement_frames:
+            slots = dict(item.extra_slots)
+            for _, _, slot_name, slot_value in complement_frames:
+                slots.setdefault(slot_name, slot_value)
+            frame_values_by_slot: Dict[str, List[str]] = {}
+            for _, _, slot_name, slot_value in reversed(complement_frames):
+                frame_values_by_slot.setdefault(slot_name, []).append(slot_value)
+            for slot_name, values in frame_values_by_slot.items():
+                if len(values) > 1:
+                    slots[f"{slot_name}_chain"] = values
+            item = _candidate_with_extra_slots(item, slots)
         if kept and kept[-1].canonical_verb == "take":
             carrier = kept[-1]
             carrier_idx = int(carrier.trigger_idx)
@@ -2162,33 +2324,112 @@ def _prune_contextual_trigger_candidates(
                 # Keep genuine take-object events and unresolved gerund/cross-
                 # clause overlaps outside this closed, corpus-audited family.
                 kept.pop()
-        if kept and kept[-1].canonical_verb in {"attempt", "continue", "resume", "try"}:
+        matching_carrier_frames = {
+            (carrier_idx, carrier)
+            for carrier_idx, carrier, _, _ in complement_frames
+        }
+        while (
+            kept
+            and (
+                int(kept[-1].trigger_idx), kept[-1].canonical_verb
+            ) in matching_carrier_frames
+        ):
+            # The concrete non-finite complement is the semantic event head;
+            # its catenative carrier survives as aspect/modality/simulation
+            # metadata rather than a second event.
+            carrier = kept.pop()
+            nested_slots = dict(carrier.extra_slots)
+            nested_slots.update(item.extra_slots)
+            item = _candidate_with_extra_slots(item, nested_slots)
+
+        if kept and kept[-1].canonical_verb in TERMINATION_HEAD_CARRIERS:
             carrier = kept[-1]
             gap = list(tokens[int(carrier.trigger_idx) + 1 : int(item.trigger_idx)])
-            directly_attached = gap in ([], ["to"])
-            crosses_punctuation = False
-            if directly_attached and caption:
-                matches = list(re.finditer(r"[A-Za-z0-9\-']+", caption))
-                left_idx = int(carrier.trigger_idx)
-                right_idx = int(item.trigger_idx)
-                if left_idx < len(matches) and right_idx < len(matches):
-                    raw_gap = caption[matches[left_idx].end() : matches[right_idx].start()]
-                    crosses_punctuation = bool(re.search(r"[.!?;,]", raw_gap))
-            if directly_attached and not crosses_punctuation:
-                kept.pop()
-                slots = dict(item.extra_slots)
-                if carrier.canonical_verb in {"continue", "resume"}:
-                    slots["aspect"] = carrier.canonical_verb
-                else:
-                    slots["modality"] = carrier.canonical_verb
-                item = TriggerCandidate(
-                    trigger_idx=item.trigger_idx,
-                    canonical_verb=item.canonical_verb,
-                    extra_slots=slots,
-                    trigger_span_start=item.trigger_span_start,
-                    trigger_span_end=item.trigger_span_end,
-                    verb_source=item.verb_source,
+            item_surface = (
+                _normalize_surface_token(surface_tokens[int(item.trigger_idx)])
+                if surface_tokens is not None
+                and int(item.trigger_idx) < len(surface_tokens)
+                else tokens[int(item.trigger_idx)]
+            )
+            if (
+                not gap
+                and item_surface.endswith("ing")
+                and not _raw_tokens_cross_punctuation(
+                    caption, int(carrier.trigger_idx), int(item.trigger_idx)
                 )
+            ):
+                slots = dict(carrier.extra_slots)
+                slots["complement_action"] = {
+                    "verb": item.canonical_verb,
+                    "trigger_text": item_surface,
+                    "trigger_start": int(item.trigger_idx),
+                    "trigger_end": int(item.trigger_idx),
+                    "construction": "terminated_action",
+                }
+                kept[-1] = _candidate_with_extra_slots(carrier, slots)
+                continue
+
+        if kept and kept[-1].canonical_verb in BODY_PART_PURPOSE_CARRIERS:
+            carrier = kept[-1]
+            carrier_idx = int(carrier.trigger_idx)
+            item_idx = int(item.trigger_idx)
+            gap = list(tokens[carrier_idx + 1 : item_idx])
+            has_body_part = any(token in BODY_PART_CANONICAL for token in gap)
+            has_boundary_or_subject = any(
+                token in EXPLICIT_RELATION_TOKENS
+                or token in PEOPLE_WORDS
+                or token in {"he", "she", "they"}
+                for token in gap
+            )
+            if (
+                gap
+                and gap[-1] == "to"
+                and has_body_part
+                and not has_boundary_or_subject
+                and not _raw_tokens_cross_punctuation(caption, carrier_idx, item_idx)
+            ):
+                carrier_surface = (
+                    _normalize_surface_token(surface_tokens[carrier_idx])
+                    if surface_tokens is not None and carrier_idx < len(surface_tokens)
+                    else tokens[carrier_idx]
+                )
+                carrier_slots = _extract_slots(
+                    tokens[int(carrier.trigger_span_start) : item_idx],
+                    extra_slots=carrier.extra_slots,
+                )
+                semantic_carrier_slots = {
+                    key: carrier_slots[key]
+                    for key in ("body_parts", "direction", "effector", "manner", "side")
+                    if key in carrier_slots
+                }
+                slots = dict(item.extra_slots)
+                modifiers = [
+                    dict(value)
+                    for value in slots.get("modifier_actions", [])
+                    if isinstance(value, dict)
+                ]
+                modifier = {
+                    "verb": carrier.canonical_verb,
+                    "trigger_text": carrier_surface,
+                    "trigger_start": carrier_idx,
+                    "trigger_end": carrier_idx,
+                    "phrase_start": int(carrier.trigger_span_start),
+                    "phrase_end": item_idx - 1,
+                    "construction": "body_part_purpose_carrier",
+                }
+                if semantic_carrier_slots:
+                    modifier["slots"] = semantic_carrier_slots
+                modifiers.append(modifier)
+                slots["modifier_actions"] = modifiers
+                slots["_modifier_action_sources"] = [
+                    str(value)
+                    for value in slots.get("_modifier_action_sources", [])
+                ] + [carrier.verb_source]
+                for key in ("effector", "side"):
+                    if key in semantic_carrier_slots:
+                        slots.setdefault(key, semantic_carrier_slots[key])
+                kept.pop()
+                item = _candidate_with_extra_slots(item, slots)
                 trig_idx = item.trigger_idx
                 lemma = item.canonical_verb
         if lemma in {"pace", "step", "stride"} and kept:
@@ -3069,7 +3310,7 @@ def _should_skip_trigger(
         return True
 
     framed_action = any(_heuristic_verb_lemma(tok) in verb2parts for tok in right_content[:6])
-    if lemma in {"appear", "intend", "prepare", "proceed", "stop", "try"} and next_raw == "to":
+    if lemma in {"appear", "intend", "prepare", "proceed", "try"} and next_raw == "to":
         return True
     # Begin/start only frame an action or name a boundary/state (for example,
     # ``back to the beginning``); neither is an embodied event in this schema.
@@ -3213,9 +3454,6 @@ def _should_skip_trigger(
         return True
 
     if lemma == "pick" and next_raw == "up" and "intensity" in right_content[:5]:
-        return True
-
-    if lemma == "walk" and prev_content in {"continue", "continues", "continuing"}:
         return True
 
     if lemma == "face":
@@ -3673,6 +3911,69 @@ def _parts_hint_and_source_from_event(
     if slots.get("body_parts"):
         return parts, "context_rule"
     return parts, "verb_prior"
+
+
+def _termination_complement_action(
+    verb: str,
+    tokens: Sequence[str],
+    surface_tokens: Sequence[str],
+    trigger_idx: int,
+    caption: str,
+) -> Optional[Dict[str, Any]]:
+    """Recover an attached -ing action governed by a termination predicate.
+
+    Candidate pruning normally sees only ``stop`` in ``stop punching`` because
+    the complement is not an independently asserted event. This helper retains
+    the missing lexical action as a slot while keeping the termination boundary
+    as the event head. ``stop to punch`` is intentionally excluded because its
+    infinitive expresses purpose and therefore remains a separate event.
+
+    Args:
+        verb: Canonical event-head verb.
+        tokens: Caption-aligned normalized tokens.
+        surface_tokens: Original lowercased token forms.
+        trigger_idx: Token index of the termination predicate.
+        caption: Original caption for punctuation guards.
+
+    Returns:
+        A structured complement-action mapping, or ``None`` when no guarded
+        directly attached -ing complement exists.
+    """
+
+    complement_idx = trigger_idx + 1
+    if verb not in TERMINATION_HEAD_CARRIERS or complement_idx >= len(tokens):
+        return None
+    surface = (
+        _normalize_surface_token(surface_tokens[complement_idx])
+        if complement_idx < len(surface_tokens)
+        else tokens[complement_idx]
+    )
+    if not surface.endswith("ing") or _raw_tokens_cross_punctuation(
+        caption, trigger_idx, complement_idx
+    ):
+        return None
+    complement_verb = _open_vocab_verb_lemma(tokens[complement_idx])
+    if not complement_verb or complement_verb in NON_PHYSICAL_OPEN_VOCAB_VERBS:
+        return None
+    if (
+        complement_verb == "pick"
+        and complement_idx + 1 < len(tokens)
+        and tokens[complement_idx + 1] == "up"
+    ):
+        complement_verb = "pick_up"
+    elif (
+        complement_verb == "put"
+        and complement_idx + 1 < len(tokens)
+        and tokens[complement_idx + 1] == "away"
+    ):
+        complement_verb = "put_away"
+    return {
+        "verb": complement_verb,
+        "trigger_text": surface,
+        "trigger_start": complement_idx,
+        "trigger_end": complement_idx,
+        "construction": "terminated_action",
+    }
 
 
 def _fold_attached_posture_actions(
@@ -4252,6 +4553,16 @@ def extract_motion_events(
             else:
                 relation_source = "implicit_clause_rule"
         slots = _extract_slots(local_tokens, extra_slots=extra_slots)
+        if "complement_action" not in slots:
+            complement_action = _termination_complement_action(
+                canonical_verb,
+                tokens,
+                caption_surfaces,
+                trig_idx,
+                record.caption,
+            )
+            if complement_action is not None:
+                slots["complement_action"] = complement_action
         if (
             canonical_verb == "back"
             and trig_idx + 1 < len(tokens)
@@ -4524,7 +4835,32 @@ def extract_motion_events(
         parts_hint, parts_source = _parts_hint_and_source_from_event(
             canonical_verb, slots
         )
-        if events and extra_slots.get("anaphoric_repeat"):
+        complement_verb = str(
+            (slots.get("complement_action") or {}).get("verb") or ""
+        )
+        complement_parts = _canonical_parts_from_verb(complement_verb)
+        prior_complement_event = next(
+            (
+                event
+                for event in reversed(events)
+                if complement_verb and event.verb == complement_verb
+            ),
+            None,
+        )
+        if (
+            canonical_verb in TERMINATION_HEAD_CARRIERS
+            and prior_complement_event is not None
+            and prior_complement_event.parts_hint
+        ):
+            # ``punches with the right hand ... then stops punching`` keeps the
+            # explicitly established side instead of widening back to the
+            # complement verb's generic two-hand prior.
+            parts_hint = list(prior_complement_event.parts_hint)
+            parts_source = "event_inheritance"
+        elif canonical_verb in TERMINATION_HEAD_CARRIERS and complement_parts:
+            parts_hint = complement_parts
+            parts_source = "complement_rule"
+        elif events and extra_slots.get("anaphoric_repeat"):
             source_event = next(
                 (event for event in reversed(events) if event.verb == canonical_verb),
                 events[-1],
