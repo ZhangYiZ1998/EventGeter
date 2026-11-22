@@ -135,10 +135,17 @@ def _freeze_slot_value(value: Any) -> Any:
     return value
 
 
-def _event_signature(ev: MotionEvent) -> Tuple[Any, ...]:
+def _event_signature(ev: MotionEvent, *, event_profile: str = 'legacy_v1', generic_body_motion=None) -> Tuple[Any, ...]:
+    if event_profile not in {'legacy_v1','macro_core_v1','role_bound_v1','slot_lean_v1','slot_lean_v2'}:
+        raise ValueError('unknown_event_profile')
+    from .extraction_roles import validate_generic_body_motion
+    validate_generic_body_motion(generic_body_motion,event_profile)
     slot_items = [(k, _freeze_slot_value(v)) for k, v in (ev.slots or {}).items()]
     slots = tuple(sorted(slot_items, key=lambda kv: kv[0]))
-    return (ev.verb, ev.local_text, ev.modifier_text, ev.relation_to_prev, slots)
+    signature=(ev.verb, ev.local_text, ev.modifier_text, ev.relation_to_prev, slots)
+    if generic_body_motion is not None:
+        return (event_profile,'generic_body_motion',generic_body_motion,*signature)
+    return signature if event_profile=='legacy_v1' else (event_profile,*signature)
 
 
 def _cluster_payloads_for_sample(

@@ -16,3 +16,8 @@ artifacts/humanml3d_text_events_v1/candidates/*.events.jsonl
 # Temporary outputs
 *.tmp
 *.log
+
+# Python distribution outputs
+build/
+dist/
+*.egg-info/

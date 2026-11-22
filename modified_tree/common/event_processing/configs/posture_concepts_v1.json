@@ -1,0 +1,15 @@
+{
+  "schema": "motion.posture_concepts.v1",
+  "concepts": {
+    "lunge": {"static_core": "lunge_still", "held_forms": ["lunging"], "entry_particles": {}, "nominal_forms": ["lunge"]},
+    "stand": {"static_core": "stand_still", "held_forms": ["standing"], "entry_particles": {"up": "stand_up"}},
+    "kneel": {"static_core": "kneel_still", "held_forms": ["kneeling"], "entry_particles": {"down": "kneel_down"}},
+    "sit": {"static_core": "sit_still", "held_forms": ["sitting", "seated"], "entry_particles": {"down": "sit_down", "up": "sit_up"}},
+    "lie": {"static_core": "lie_still", "held_forms": ["lying"], "entry_particles": {"down": "lie_down"}},
+    "crouch": {"static_core": "crouch_still", "held_forms": ["crouching", "crouched"], "entry_particles": {"down": "crouch_down"}, "nominal_forms": ["crouch"]},
+    "squat": {"static_core": "squat_still", "held_forms": ["squatting"], "entry_particles": {"down": "squat_down"}, "nominal_forms": ["squat"]},
+    "plank": {"static_core": "plank_still", "held_forms": ["planking"], "entry_particles": {}, "nominal_forms": ["plank", "planks", "side plank", "side planks"], "object_homograph": true},
+    "headstand": {"static_core": "headstand_still", "held_forms": [], "entry_particles": {}, "nominal_forms": ["headstand", "headstands", "head stand", "head stands", "head-stand", "head-stands"]},
+    "handstand": {"static_core": "handstand_still", "held_forms": [], "entry_particles": {}, "nominal_forms": ["handstand", "handstands", "hand stand", "hand stands", "hand-stand", "hand-stands"]}
+  }
+}

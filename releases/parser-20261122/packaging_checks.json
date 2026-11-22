@@ -1,0 +1,77 @@
+{
+  "schema": "parser_repository_packaging_checks.v1",
+  "checked_at": "2026-11-22T15:41:11.567732+00:00",
+  "package_version": "2026.11.22",
+  "runtime_version": "PURPOSE-ARGUMENT-01.v1",
+  "source_commit": "30f1350b28fad7c51dec0e5b700cfaec0b8f2750",
+  "new_parser_optimization": false,
+  "runtime_source_files_compared": 30,
+  "runtime_matches_accepted_source": true,
+  "environment": {
+    "python": "3.10.13",
+    "nlp": "local_heuristics",
+    "runtime_third_party_dependencies": []
+  },
+  "portable_tests": {
+    "command": "python tools/run_portable_tests.py",
+    "modules": 3,
+    "run": 150,
+    "passed": 150,
+    "failed": 0,
+    "errors": 0,
+    "expected_failures": 0
+  },
+  "bundle_check": {
+    "command": "python tools/verify_candidate.py",
+    "files_verified": 38,
+    "passed": true,
+    "checks": "ordinary/traced equality, side and manner edits, caption refusal, direction positive/negative controls, nominal/posture/object/purpose API controls, source text export"
+  },
+  "wheel": {
+    "build_command": "python -m pip wheel --no-deps --no-build-isolation --no-index --wheel-dir /tmp/wheels .",
+    "filename": "eventgeter_semantic_parser-2026.11.22-py3-none-any.whl",
+    "bytes": 271768,
+    "archive_entries": 44,
+    "corpus_or_motion_files": 0,
+    "installed_configs": 4,
+    "check_command": "python -I -S tools/check_installed_package.py /path/to/pip_target",
+    "installed_import_origin_verified": true,
+    "constructed_parse_cases": 4,
+    "provenance_checked": true,
+    "manner_edit": true,
+    "local_body_side_edit": true,
+    "caption_guard_refusal": true,
+    "direction_edit": true,
+    "source_unchanged": true,
+    "isolated_from_source_tree_and_site_packages": true
+  },
+  "example": {
+    "command": "python examples/basic_usage.py",
+    "passed": true,
+    "scope": "installed package"
+  },
+  "initial_nonportable_test_selection": {
+    "initial_modules": 7,
+    "self_contained_modules": 3,
+    "self_contained_tests_initial_passed": 150,
+    "nonportable_modules_archived": [
+      "test_concept_admission.py",
+      "test_manner_np.py",
+      "test_manner_vocab.py",
+      "test_role_lifecycle.py"
+    ],
+    "reason": "这4个模块在加载时依赖未打包的开发工具和人审夹具；不改变其断言、不伪造夹具、不将它们计为通过。原代码归档，完整开发范围仍明确未重跑。",
+    "extraction_editor_and_nominal_api_coverage": "Additional existing verify_candidate checks retained"
+  },
+  "full_development_acceptance_rerun": false,
+  "prior_acceptance": "prior_acceptance.json",
+  "candidate_activated": false,
+  "new_corpus_exports_uploaded": false,
+  "original_snapshot_modified": false,
+  "worktree_runtime_modified": false,
+  "notes": [
+    "This packaging check is not a new semantic accuracy measurement.",
+    "Four unchanged modules requiring local fixtures are archived and are not counted as passed.",
+    "Full local research history and independent validation data are not included."
+  ]
+}

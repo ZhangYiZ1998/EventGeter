@@ -1,3 +1,6 @@
 artifacts/humanml3d_text_events_v1/events.jsonl filter=lfs diff=lfs merge=lfs -text
 artifacts/humanml3d_text_events_v2/events.jsonl filter=lfs diff=lfs merge=lfs -text
 artifacts/humanml3d_text_events_v2/quality.jsonl filter=lfs diff=lfs merge=lfs -text
+
+# Unified-diff context lines may be a single space; preserve this archive verbatim.
+archive/complete-posture-01-candidate/source.patch -whitespace

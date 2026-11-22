@@ -1,0 +1,9 @@
+include LICENSE README.md USAGE.md USAGE_zh.md CHANGELOG.md
+include SEMANTIC_PARSER_HANDOFF.md CANDIDATE_VERSION.json
+recursive-include modified_tree/common/event_processing/configs *.json
+prune artifacts
+prune head_originals
+prune context
+prune archive
+prune releases
+global-exclude __pycache__ *.py[cod]

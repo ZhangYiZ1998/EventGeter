@@ -1,0 +1,260 @@
+{
+  "schema": "motion.parser_candidate.v1",
+  "version": "PURPOSE-ARGUMENT-01.v1",
+  "planned_git_tag": "purpose-argument-01-v1",
+  "parent_commit": "b431da47",
+  "explicit_direction_lr_policy": "semantic_direction_lr_v1",
+  "complete_purpose_arguments": true,
+  "complete_concept_admission": true,
+  "shared_entity_head_evidence": true,
+  "reviewed_qualifier_nominal_knowledge": true,
+  "guarded_known_nominal_scopes": true,
+  "owned_posture_np_chains": true,
+  "complete_known_action_nps": true,
+  "complete_named_realizations": true,
+  "maintained_named_activities": true,
+  "owned_object_complements": true,
+  "owned_body_complements": true,
+  "syntax_scope_and_np_tails": true,
+  "complete_posture_names_and_entity_senses": true,
+  "eventive_nominal_roles": true,
+  "reviewed_named_semantic_families": true,
+  "owned_modifier_corridors": true,
+  "bounded_object_np_lifetime": true,
+  "nominal_use_classification": true,
+  "closed_instrument_and_body_purpose": true,
+  "bounded_body_posture_corridors": true,
+  "closed_maintenance_body_states": true,
+  "maintained_posture_nominals": true,
+  "complete_body_surface_configurations": true,
+  "bounded_nominal_span_ownership": true,
+  "bounded_nominal_head_ownership": true,
+  "registered_posture_nominal_uses": true,
+  "positive_entity_np_senses": true,
+  "bounded_argument_count_corridors": true,
+  "closed_action_mention_uses": true,
+  "bounded_collection_action_nps": true,
+  "positive_activity_arguments": true,
+  "closed_nominal_context_ownership": true,
+  "shared_expression_role_arbitration": true,
+  "certified_nominal_quantities": true,
+  "unified_action_name_knowledge": true,
+  "bounded_registered_name_forms": true,
+  "runtime": {
+    "python": "3.10.13",
+    "sources": {
+      "motion_event_parser.py": "34da9392bfb4abf1dd4e22b123da409e90beead916e5c9988acd68baee039bcf",
+      "slot_provenance.py": "635dd6e339858506bc6028774a496c4f9c15d44fcefcfd3b4231b5e56dca65b2",
+      "slot_provenance_types.py": "0e20050f2437095495c4760d24d06116d682d4d6e968334f67858ae090006bfd",
+      "slot_rewrite.py": "0341b70176dc4f5c23deed5dff4f5ad905e5f19215728f233e73dea37acd1d2e",
+      "body_grounding.py": "af18b10133f74b71fbaeaf8b130f588b108edc41a09d83cd9c7673a9b24eba64",
+      "body_action_rewrite.py": "d5c2481c3302a2ea1acfb41986625fff69f129365fb2dc4d71005ba217446a82",
+      "semantic_roles.py": "666b5223056f924902e7af33f1a21023435ade1276b4a4a3b079dffa8aa2b582",
+      "semantic_contract.py": "f35a0a18e167199ed96d4d2590cccf2487797f161d0f31f79a7fc78b5c07d3f4",
+      "semantic_rewrite.py": "3f34cb97ef4ede0ddfa412d77ab81ca7bd2d8907a54dd711cc78e92174fe8ccc",
+      "predicate_structure.py": "9f96339e403311fe30999eb6758d5f21d0978adf75b67c9cef24092c1291a36e",
+      "action_concepts.py": "050d4d8457fd36b28ae99dc81d36a4ffbb5cd93d85a59c640854381a3698eaba",
+      "extraction_roles.py": "c10c7c4d79a897b05faea327eb28f0404c8b722dd1a1ee9cfce7346978ca3ff0",
+      "compact_slots.py": "77e459687739f04f0489b0b611119f10381383dfadaa4be12a2c1afdf13c6750",
+      "compact_rewrite.py": "ac5d25e593802f0483dc151cb9131f1fada9ebfaad58506cb22fdd85da1117c5",
+      "manner_rewrite.py": "336735f5d6ace000b4b38e942f8d7001392d8c6d238239a35d255e0905a5540d",
+      "manner_expressions.py": "0b2702664d4a8dd0f28bed95834d4fb6f62566176ffa3dac6e17efed2e33c426",
+      "lexical_forms.py": "cab79b62ce417ca8e345789ba61349edfb5863dc2880e2d1f22c11ca727fd5c6",
+      "caption_frames.py": "70ae97b356bc460fec8092c35caaec87fdc82cd1fa47092934b499aea659bfee",
+      "part_assign.py": "c9124f1391e0cf986aca7cbf07dbc351bd8068c4d5f1c80619f9c9fb4e4bc678",
+      "posture_concepts_v1.json": "60f1c03c76cf153048c8a965ba4b6cc063fab64eaae57563497351e94b03c14f",
+      "action_names_v1.json": "1a85d17cc8f918b9f13b7ac6bc3708a788821ee1f3cd3e921d006f158b84a87e",
+      "lexical_forms_v1.json": "2222647535304f5690874aee356355c0b1aced28b2b9a5bb4dedf25ba1acdff2",
+      "manner_edit_edges_v1.json": "6195e18c6841c52d394c797381e45b68ce012a9ad7a541b3ddf20dbb28bc89ad"
+    },
+    "verb_prior": "6e38e7f7c3eeceadc406e5565457ca49654231f2355a01504a094fa339b650e1",
+    "nltk_version": null
+  },
+  "recommended_options": {
+    "open_vocab": true,
+    "use_caption_nlp": true,
+    "allowed_verbs": null,
+    "event_profile": "slot_lean_v2",
+    "generic_body_motion": "modifier"
+  },
+  "namespace_link": {
+    "path": "modified_tree/datasets/newproj",
+    "target": "../common/event_processing"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "ff1e2aa37185ae791876e5750652bd152a35913128b30547924d587bfe841a6e"
+    },
+    {
+      "path": "USAGE.md",
+      "sha256": "d67b2a38343aa94427f8a4c83653c27e202cd93999ecd6a1a8639ae418afd052"
+    },
+    {
+      "path": "USAGE_zh.md",
+      "sha256": "0b93a1e42b176f4ddfa2cdf200424072e84e42c7709059e88759ab2e40fe7191"
+    },
+    {
+      "path": "context/CURRENT_PARSER_VERSION.json",
+      "sha256": "14ba0bcdb05d0ef52ed043e2b8744452748100d546cdc8e87e93892d55c73e97"
+    },
+    {
+      "path": "context/PURPOSE_ARGUMENT_HANDOFF.md",
+      "sha256": "234f52989fa0fa35868d72eb4e41f3cddc772d68a0fdd97ccf981b01d1727cde"
+    },
+    {
+      "path": "context/PURPOSE_ARGUMENT_STATUS.md",
+      "sha256": "a7997a21937402e43bec03a8cd9e298a3f122778bfd013040d45cf6a5609b4fe"
+    },
+    {
+      "path": "modified_tree/common/data_utils/common/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "modified_tree/common/data_utils/common/part_assign.py",
+      "sha256": "c9124f1391e0cf986aca7cbf07dbc351bd8068c4d5f1c80619f9c9fb4e4bc678"
+    },
+    {
+      "path": "modified_tree/common/event_processing/__init__.py",
+      "sha256": "b654a4bdd02ec967fc272c8b4c96f1b9fba7c09a420f60a899aeab9605f23d22"
+    },
+    {
+      "path": "modified_tree/common/event_processing/configs/action_names_v1.json",
+      "sha256": "1a85d17cc8f918b9f13b7ac6bc3708a788821ee1f3cd3e921d006f158b84a87e"
+    },
+    {
+      "path": "modified_tree/common/event_processing/configs/lexical_forms_v1.json",
+      "sha256": "2222647535304f5690874aee356355c0b1aced28b2b9a5bb4dedf25ba1acdff2"
+    },
+    {
+      "path": "modified_tree/common/event_processing/configs/manner_edit_edges_v1.json",
+      "sha256": "6195e18c6841c52d394c797381e45b68ce012a9ad7a541b3ddf20dbb28bc89ad"
+    },
+    {
+      "path": "modified_tree/common/event_processing/configs/posture_concepts_v1.json",
+      "sha256": "60f1c03c76cf153048c8a965ba4b6cc063fab64eaae57563497351e94b03c14f"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/__init__.py",
+      "sha256": "f20e2f9e11ccf373c16631a27856866688f51f505ba71699f2f3e67905cc5179"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/action_concepts.py",
+      "sha256": "050d4d8457fd36b28ae99dc81d36a4ffbb5cd93d85a59c640854381a3698eaba"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/body_action_rewrite.py",
+      "sha256": "d5c2481c3302a2ea1acfb41986625fff69f129365fb2dc4d71005ba217446a82"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/body_grounding.py",
+      "sha256": "af18b10133f74b71fbaeaf8b130f588b108edc41a09d83cd9c7673a9b24eba64"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/caption_frames.py",
+      "sha256": "70ae97b356bc460fec8092c35caaec87fdc82cd1fa47092934b499aea659bfee"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/compact_rewrite.py",
+      "sha256": "ac5d25e593802f0483dc151cb9131f1fada9ebfaad58506cb22fdd85da1117c5"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/compact_slots.py",
+      "sha256": "77e459687739f04f0489b0b611119f10381383dfadaa4be12a2c1afdf13c6750"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/extraction_roles.py",
+      "sha256": "c10c7c4d79a897b05faea327eb28f0404c8b722dd1a1ee9cfce7346978ca3ff0"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/lexical_forms.py",
+      "sha256": "cab79b62ce417ca8e345789ba61349edfb5863dc2880e2d1f22c11ca727fd5c6"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/longtext_event_normalizer.py",
+      "sha256": "23f3dc5607e0a2ddb2893fb2dd9da210303d8423f7486c30f5008d2839fbe28f"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/longtext_event_windows.py",
+      "sha256": "f6f9b287222a560a1861a649eb35142b6723fdb131530ccdf932803ca1bb3320"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/manner_expressions.py",
+      "sha256": "0b2702664d4a8dd0f28bed95834d4fb6f62566176ffa3dac6e17efed2e33c426"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/manner_rewrite.py",
+      "sha256": "336735f5d6ace000b4b38e942f8d7001392d8c6d238239a35d255e0905a5540d"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/motion_event_cache.py",
+      "sha256": "bebe7380723288b3702318a4ac0c9aae39d5f1210a59de671ff7d6eb0f3e5c15"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/motion_event_parser.py",
+      "sha256": "34da9392bfb4abf1dd4e22b123da409e90beead916e5c9988acd68baee039bcf"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/predicate_structure.py",
+      "sha256": "9f96339e403311fe30999eb6758d5f21d0978adf75b67c9cef24092c1291a36e"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/semantic_contract.py",
+      "sha256": "f35a0a18e167199ed96d4d2590cccf2487797f161d0f31f79a7fc78b5c07d3f4"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/semantic_rewrite.py",
+      "sha256": "3f34cb97ef4ede0ddfa412d77ab81ca7bd2d8907a54dd711cc78e92174fe8ccc"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/semantic_roles.py",
+      "sha256": "666b5223056f924902e7af33f1a21023435ade1276b4a4a3b079dffa8aa2b582"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/slot_provenance.py",
+      "sha256": "635dd6e339858506bc6028774a496c4f9c15d44fcefcfd3b4231b5e56dca65b2"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/slot_provenance_types.py",
+      "sha256": "0e20050f2437095495c4760d24d06116d682d4d6e968334f67858ae090006bfd"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/slot_rewrite.py",
+      "sha256": "0341b70176dc4f5c23deed5dff4f5ad905e5f19215728f233e73dea37acd1d2e"
+    },
+    {
+      "path": "modified_tree/common/event_processing/data/traindis_utils.py",
+      "sha256": "8f8aa07f51f0606ef7fd79dfe0c1cea72a354135a35af6d738ff5ef4e727ea2b"
+    },
+    {
+      "path": "tools/export_humanml3d_text_events.py",
+      "sha256": "f9d8f0bece3be53d31f460f595ea92272f204bd2e77b0c89cb6e05d38b4653f1"
+    },
+    {
+      "path": "tools/verify_candidate.py",
+      "sha256": "8988b51af33bd880dc30b7cfc21f62eb09c3dca7210a2df797ebd33d33eda61d"
+    }
+  ],
+  "acceptance_run": "artifacts/purpose_argument_20261029_release_acceptance_v2",
+  "source_freeze": "artifacts/purpose_argument_20261029_release_source_freeze_v2",
+  "deployment_performed": false,
+  "frozen_downstream_version_unchanged": "6717271 / PREDICATE-ROLE-01.v1",
+  "warnings": [
+    "Candidate integrity/API check is not semantic or motion accuracy",
+    "Rebuild contexts/event refs/exports/caches; never overwrite formal frozen outputs",
+    "No cross-version stable event_ref; align actual trigger spans plus source/version/options",
+    "Legacy normalizer/cache entrypoints do not adopt the new profile automatically",
+    "Only listed text parsing/editing entrypoints are a minimal runtime bundle; full tests need development assets/PyTorch"
+  ],
+  "component_release": {
+    "name": "source_text_export",
+    "version": "SOURCE-TEXT-EXPORT-01.v1",
+    "runtime_version": "PURPOSE-ARGUMENT-01.v1",
+    "acceptance_run": "artifacts/purpose_argument_20261029_release_acceptance_v2",
+    "schema": "motion.event_source_text.v1",
+    "default_enabled": false,
+    "cli_flag": "--include-source-text",
+    "origin_acceptance_run": "artifacts/source_text_export_20261022_candidate_v5",
+    "inherited_from_version": "CONCEPT-ADMISSION-01.v1"
+  }
+}

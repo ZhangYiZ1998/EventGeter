@@ -1,0 +1,28 @@
+{
+  "version": "PURPOSE-ARGUMENT-01.v1",
+  "parent_version": "CONCEPT-ADMISSION-01.v1",
+  "tests": [
+    {
+      "name": "parser",
+      "run": 3349,
+      "expected_failures": 12
+    },
+    {
+      "name": "foundation",
+      "run": 60,
+      "expected_failures": 0
+    },
+    {
+      "name": "tools",
+      "run": 381,
+      "expected_failures": 0
+    }
+  ],
+  "tests_run": 3790,
+  "tests_passed": 3778,
+  "expected_failures": 12,
+  "deployment_performed": false,
+  "public_slot_schema_changed": false,
+  "source_commit": "30f1350b28fad7c51dec0e5b700cfaec0b8f2750",
+  "note": "Historical development acceptance, not a fresh packaging test or accuracy estimate."
+}

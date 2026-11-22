@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eventgeter-semantic-parser"
+version = "2026.11.22"
+description = "Deterministic motion-text event extraction, provenance and controlled edits"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[tool.setuptools]
+packages = ["newproj", "newproj.data", "common"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+newproj = "modified_tree/common/event_processing"
+common = "modified_tree/common/data_utils/common"
+
+[tool.setuptools.package-data]
+newproj = ["configs/*.json"]

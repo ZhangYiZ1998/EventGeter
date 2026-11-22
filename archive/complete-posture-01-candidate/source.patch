@@ -1,0 +1,646 @@
+diff --git a/modified_tree/common/event_processing/configs/action_names_v1.json b/modified_tree/common/event_processing/configs/action_names_v1.json
+index fec71cd2..e55b5a34 100644
+--- a/modified_tree/common/event_processing/configs/action_names_v1.json
++++ b/modified_tree/common/event_processing/configs/action_names_v1.json
+@@ -817,7 +817,9 @@
+         "stance",
+         "stances",
+         "static position",
+-        "static positions"
++        "static positions",
++        "sprint start position",
++        "tabletop position"
+       ],
+       "carriers": [
+         "do",
+diff --git a/modified_tree/common/event_processing/data/action_concepts.py b/modified_tree/common/event_processing/data/action_concepts.py
+index 41337ed7..143a860f 100644
+--- a/modified_tree/common/event_processing/data/action_concepts.py
++++ b/modified_tree/common/event_processing/data/action_concepts.py
+@@ -275,6 +275,28 @@ def load_posture_concepts():
+     return concepts
+ 
+ 
++def posture_semantics(concepts):
++    """Compose the generic posture identity from existing named maintenance.
++
++    Specific families remain authoritative. This opt-in view neither changes
++    the source registry nor turns every maintained activity into a posture.
++    """
++    if any(spec.get('generic') for spec in concepts.values()):return concepts
++    from .caption_frames import POSTURE_NP_HEADS
++    forms=action_name_tables(concepts,only=('maintained_realizations',))['maintained_realizations']
++    entries=[(form,r) for table in forms.values() for form,r in table.items() if not r['slots']]
++    owners={(r['name'],r['core'],r['maintenance_core']) for form,r in entries
++            if len(form)==1 and form[0] in POSTURE_NP_HEADS-{'position'}}
++    result=deepcopy(concepts)
++    for name,core,held in owners:
++        if core in result:continue
++        spellings=sorted({' '.join(form) for form,r in entries
++                          if (r['name'],r['core'],r['maintenance_core'])==(name,core,held)})
++        result[core]=dict(static_core=held,held_forms=[],entry_particles={},
++                          nominal_forms=spellings,generic=True)
++    return result
++
++
+ def posture_np_head(tokens,surfaces,start,concepts,*,determiners=NOUN_DETERMINERS,allow_bare=False):
+     """Shared posture-NP head, not closure/actor/assertion/edit authorization."""
+     forms={tuple(form.split()):core for core,spec in concepts.items()
+@@ -286,11 +308,31 @@ def posture_np_head(tokens,surfaces,start,concepts,*,determiners=NOUN_DETERMINER
+     descriptors=POSTURE_NP_QUALITIES
+     while j<min(len(tokens),quality+2) and surfaces[j] in descriptors:j+=1
+     if j>=len(tokens):return None
+-    for width in range(min(4,len(tokens)-j),0,-1):
+-        form=tuple(surfaces[j:j+width]);end=j+width-1
+-        if form in forms and end+1<len(tokens) and tokens[end+1] in POSTURE_NP_HEADS:
+-            return j,end+1,forms[form],quality
+-        if allow_bare and form in bare:return j,end,bare[form],quality
++    # Exact names can include their head (static/sprint-start position). Try
++    # before stripping qualities too; a word may be a whole-name component.
++    for first in dict.fromkeys((quality,j)):
++        for width in range(min(4,len(tokens)-first),0,-1):
++            form=tuple(surfaces[first:first+width]);end=first+width-1
++            if form not in forms:continue
++            core=forms[form];generic=concepts[core].get('generic',False)
++            if end+1<len(tokens) and tokens[end+1] in POSTURE_NP_HEADS:
++                return (end+1 if generic else first),end+1,core,quality
++            if form in bare and (allow_bare or tokens[end] in POSTURE_NP_HEADS):
++                return (end if generic else first),end,core,quality
++    # A strong explicit posture head owns a bounded nominal prefix. Weak
++    # 'position' requires an exact registered identity above. Closure and use
++    # are checked by callers, including a possible higher ordinary-object head.
++    generic=[core for core,spec in concepts.items() if spec.get('generic')]
++    if len(generic)!=1:return None
++    from . import motion_event_parser as parser
++    from .extraction_roles import BOUNDARIES,RELATION_OPENERS
++    stops=(determiners|parser.AUX_WORDS|parser.PEOPLE_WORDS|parser.COUNT_WORDS|set(parser.BODY_PART_CANONICAL)|
++           BOUNDARIES|RELATION_OPENERS|{'and','or','he','she','they'})
++    for head in range(quality,min(len(tokens),quality+6)):
++        if surfaces[head].rstrip('s') in POSTURE_NP_HEADS-{'position'}:
++            return head,head,generic[0],quality
++        if (surfaces[head] in stops or tokens[head] in stops
++                or not re.fullmatch('[a-z]+(?:-[a-z]+)*',surfaces[head])):break
+     return None
+ 
+ 
+diff --git a/modified_tree/common/event_processing/data/caption_frames.py b/modified_tree/common/event_processing/data/caption_frames.py
+index 85d81a83..05e7671c 100644
+--- a/modified_tree/common/event_processing/data/caption_frames.py
++++ b/modified_tree/common/event_processing/data/caption_frames.py
+@@ -474,7 +474,7 @@ def object_np_reader(plan):
+            set(p.BODY_PART_CANONICAL)|POSTURE_NP_HEADS|ACTION_NP_HEADS|NON_PREDICATE_SURFACES)
+ 
+     def closed(end):
+-        return (end+1==len(s) or not plan.uninterrupted(end,end+1) or s[end+1] in tails)
++        return nominal_tail_closed(s,plan.caption,plan.matches,end,tails)
+ 
+     def participle(i):
+         return (i<len(s) and len(s[i])>4 and s[i].endswith(('ed','ing'))
+@@ -494,6 +494,10 @@ def object_np_reader(plan):
+         while j<min(len(s),first+4):
+             width=next((w for w in range(min(4,len(s)-j),1,-1)
+                         if tuple(s[j:j+w]) in named_forms),None)
++            if width is None:
++                from .action_concepts import posture_np_head
++                posture=posture_np_head(t,s,j,plan.concepts,allow_bare=True)
++                if posture is not None:width=posture[1]-j+1
+             if width is None:
+                 # A body-qualified activity still needs a separate entity head:
+                 # neck stretch diagram is an object; neck stretch alone is not.
+@@ -512,6 +516,7 @@ def object_np_reader(plan):
+         # Backtracking distinguishes an ed noun head from an ed modifier that
+         # actually has a following head; a suffix alone never closes the NP.
+         for noun,modified,named in reversed(prefixes):
++            if body_reference_at(plan,noun) is not None:continue
+             for width in (1,2):
+                 head=noun+width-1
+                 if (head>=len(s) or not plan.uninterrupted(start,head)
+@@ -682,6 +687,9 @@ def nominal_tail_closed(surfaces,caption,matches,end,tails):
+     """
+     j=end+1
+     if j>=len(surfaces) or not nominal_corridor(caption,matches,end,j):return True
++    if any(tuple(surfaces[j:j+len(words)])==words
++           and nominal_corridor(caption,matches,end,j+len(words)-1)
++           for words,_ in COMPOUND_RELATIONS):return True
+     if surfaces[j] in tails:return True
+     # A recognized adverbial can close an action NP without supplying an
+     # exact count. Consume the complete expression; a following unknown noun
+diff --git a/modified_tree/common/event_processing/data/extraction_roles.py b/modified_tree/common/event_processing/data/extraction_roles.py
+index 3338900a..8d3cfd2e 100644
+--- a/modified_tree/common/event_processing/data/extraction_roles.py
++++ b/modified_tree/common/event_processing/data/extraction_roles.py
+@@ -7,7 +7,7 @@ from collections import defaultdict
+ from dataclasses import dataclass, replace
+ import re
+ from .action_concepts import action_name_tables, NOMINAL_CARRIER_EQUIVALENTS, RECONCILE_NOMINAL_CARRIERS
+-from .caption_frames import NOUN_DETERMINERS, POSSESSIVES, BODY_OBJECT_PARTICLES, MAINTENANCE_FRAMES, ACTION_NP_HEADS, instrumental_marker, nominal_corridor, collection_content_start, BODY_ACTOR_NOUNS, COMPOUND_RELATIONS
++from .caption_frames import NOUN_DETERMINERS, POSSESSIVES, BODY_OBJECT_PARTICLES, MAINTENANCE_FRAMES, ACTION_NP_HEADS, POSTURE_NP_HEADS, instrumental_marker, nominal_corridor, collection_content_start, BODY_ACTOR_NOUNS, COMPOUND_RELATIONS
+ 
+ PROFILE = "role_bound_v1"
+ CONFIGURATIONS = {"up": "up", "down": "down", "upward": "up", "upwards": "up",
+@@ -234,12 +234,13 @@ def action_nominal_frames(tokens, surfaces, caption, parser, concepts=None, *, m
+     from types import SimpleNamespace
+     from .manner_expressions import quoted_source, ADVERBS
+     from .lexical_forms import canonical_lemma
+-    from .action_concepts import posture_np_head,POSTURE_NP_QUALITIES
++    from .action_concepts import posture_np_head,posture_semantics,POSTURE_NP_QUALITIES
+     from .caption_frames import (nominal_tail_closed,adjectival_nominal_span,POSTURE_NP_HEADS,
+         nominal_coordination_continues,nominal_prefix,nominal_qualities)
+     if concepts is None:
+         from .action_concepts import load_posture_concepts
+         concepts=load_posture_concepts()
++    concepts=posture_semantics(concepts)
+     tables=action_name_tables(concepts,only=('nominal','nominal_realizations','maintained_realizations',
+         'carrier_forms','lexical_carriers','nominal_roles','maintainable_names','aliases','open_aliases','body'))
+     knowledge=tables['nominal']
+@@ -328,7 +329,7 @@ def action_nominal_frames(tokens, surfaces, caption, parser, concepts=None, *, m
+         if maintenance:
+             found=(posture_np_head(tokens,surfaces,frame+1,concepts,allow_bare=True)
+                    if frame+1<len(tokens) and tokens[frame+1] in NOUN_DETERMINERS else None)
+-            if found is not None:
++            if found is not None and not concepts[found[2]].get('generic'):
+                 head,end,core,_=found
+                 if (not (concepts[core].get('object_homograph') and head==end)
+                         and nominal_corridor(caption,matches,frame,end)
+@@ -535,6 +536,46 @@ def action_nominal_frames(tokens, surfaces, caption, parser, concepts=None, *, m
+                         and (head+1==len(tokens) or surfaces[head+1] in tails)):
+                     result[frame]={'carrier':frame,'head':head,'end':head,'kind':'unlicensed_nominal'}
+                 break
++    # Reconcile the complete posture head after existing semantic readers.
++    # A syntax supplement must never overwrite an already certified identity
++    # or its qualities. The same NP can instead be a guarded/mentioned scope.
++    for frame,token in enumerate(tokens):
++        actual=tables['carrier_forms'].get(surfaces[frame],canonical_lemma(token,parser))
++        carrier=NOMINAL_CARRIER_EQUIVALENTS.get(actual,actual)
++        mentioned=carrier in NOMINAL_MENTION_CARRIERS
++        maintenance=MAINTENANCE_FRAMES.get(carrier)=='body_complement'
++        if (carrier not in realized and not mentioned and not maintenance
++                or mention_candidates is not None and not mentioned):continue
++        found=posture_np_head(tokens,surfaces,frame+1,concepts,allow_bare=True)
++        if found is None:continue
++        head,end,core,first=found;spec=concepts[core]
++        if (surfaces[end].rstrip('s') not in POSTURE_NP_HEADS
++                or spec.get('object_homograph') and head==end
++                or not nominal_corridor(caption,matches,frame,end)
++                or nominal_coordination_continues(surfaces,end,parser.COUNT_WORDS)
++                or not nominal_tail_closed(surfaces,caption,matches,end,tails)):continue
++        if not mentioned and not maintenance and not any(r['core']==core for r in realized[carrier].values()):continue
++        old=result.get(frame)
++        if (old is not None and old['kind'] in {'action','mention'}
++                and first<=old['head']<=end and old['end']>=end):continue
++        quoted=quoted_source(quote_frame,frame)
++        guarded=(quoted or nominal_carrier_guarded(tokens,surfaces,caption,matches,parser,frame,FRAME_ADVERBS))
++        actual_use=nominal_realization(tokens,surfaces,caption,matches,parser,frame,FRAME_ADVERBS,
++                    explicit_other_subject=True,allow_fragment=True,allow_finite_context=True,prior_frames=result)
++        receipt=dict(carrier=frame,head=head,end=end,core=core,direction_indices=[],type_indices=[],
++                     quality_indices=[],nominal_role='action',content_start=first)
++        if mentioned and not quoted:
++            receipt['kind']='mention'
++        elif guarded or not actual_use:
++            receipt.update(kind='unlicensed_nominal',scope_guarded=True)
++        else:
++            receipt['kind']='action'
++            if maintenance:receipt['maintenance_core']=spec['static_core']
++            if spec.get('generic'):
++                last=end-1 if surfaces[end].rstrip('s') in POSTURE_NP_HEADS else end
++                if first<=last:
++                    receipt.update(name_span=[first,last],declared_slots={'style':' '.join(surfaces[first:last+1])})
++        result[frame]=receipt
+     return result
+ 
+ 
+@@ -574,7 +615,8 @@ class RolePlan:
+         self.facts, self.blocked, self.components = defaultdict(list), defaultdict(set), {}
+         self.projections = dict(projections)
+         self.candidates = list(candidates)
+-        self.concepts = concepts
++        from .action_concepts import posture_semantics
++        self.concepts = posture_semantics(concepts)
+         self.removed = set()
+         self.prefix_starts = {}
+         self.unresolved = defaultdict(list)
+@@ -1254,7 +1296,7 @@ class RolePlan:
+         self.posture_nps={}
+         retired=set()
+         for prep,word in enumerate(self.tokens):
+-            if word not in {'from','to','into'}:continue
++            if word not in {'from','to','into','in'}:continue
+             found=self.posture_expression(prep,syntax_only=True)
+             if found is None:
+                 # A complete anatomy NP with a posture head has syntax even
+@@ -1271,11 +1313,18 @@ class RolePlan:
+                             self.blocked[c.trigger_idx].update(range(prep,end+1))
+                 continue
+             form,end,_,_=found
+-            inside=[c for c in self.candidates if form<=c.trigger_idx<=end
++            # Generic heads may have verb-shaped nominal components before
++            # their head anchor; the complete certified NP owns those too.
++            from .action_concepts import posture_np_head
++            syntax=posture_np_head(self.tokens,self.surfaces,prep+1,self.concepts,
++                                  allow_bare=prep+1<len(self.tokens) and self.tokens[prep+1] in DETERMINERS)
++            first=min(form,syntax[3]) if syntax is not None else form
++            inside=[c for c in self.candidates if first<=c.trigger_idx<=end
+                     and prep<c.trigger_span_start<=c.trigger_span_end<=end]
+-            if any(c.canonical_verb not in self.concepts for c in inside):continue
++            explicit_head=self.tokens[end] in POSTURE_NP_HEADS or self.surfaces[end].rstrip('s') in POSTURE_NP_HEADS
++            if not explicit_head and any(c.canonical_verb not in self.concepts for c in inside):continue
+             self.posture_nps[prep]=found
+-            if self.tokens[end] in POSTURE_NP_HEADS:
++            if explicit_head:
+                 retired.update(c.trigger_idx for c in inside)
+                 # Some early candidates absorb the whole carrier prefix into
+                 # a posture complement. Scope must be tested at its NP head,
+@@ -1286,7 +1335,7 @@ class RolePlan:
+                     and (nominal_scope_guarded(self.tokens,self.caption,self.matches,self.parser,form,
+                             prior_frames=self.nominal_frames) or quoted_source(self,form)))
+             for c in self.candidates:
+-                if not form<=c.trigger_idx<=end:
++                if not first<=c.trigger_idx<=end:
+                     self.blocked[c.trigger_idx].update(range(prep,end+1))
+         self.removed.update(retired)
+         self.candidates=[c for c in self.candidates if c.trigger_idx not in retired]
+@@ -1314,7 +1363,10 @@ class RolePlan:
+             return None
+         if not self.uninterrupted(prep,end) or not syntax_only and quoted_source(self,prep):return None
+         value={'value':(self.concepts[core]['held_forms'] or [core])[0]}
+-        if quality<j:value['qualifier']=self.raw(quality,j-1)
++        if self.concepts[core].get('generic'):
++            last=end-1 if s[end].rstrip('s') in POSTURE_NP_HEADS else end
++            if quality<=last:value['qualifier']=self.raw(quality,last)
++        elif quality<j:value['qualifier']=self.raw(quality,j-1)
+         return j,end,core,value
+ 
+     def posture_subject_prefix(self, index):
+@@ -1370,7 +1422,7 @@ class RolePlan:
+             i=prior.trigger_span_end+1
+             modifiers=degrees|self.parser.MANNER_WORDS|self.frame_adverbs()|BODY_OBJECT_PARTICLES
+             direct=False;instrument=False;repetition=False;extended=False
+-            owned_support=False;displaced=False
++            owned_support=False;displaced=False;whole_control=False;reference=False
+             while i<prep:
+                 count=self.parser._repeat_adverb(t,i)
+                 if count is not None:
+@@ -1383,6 +1435,19 @@ class RolePlan:
+                     displaced=displaced or t[i]=='out'
+                     i+=1
+                     continue
++                # A certified spatial PP may intervene after an explicitly
++                # controlled whole body, but never prove that an object's
++                # pose belongs to its actor. Reuse the existing NP receipt.
++                if whole_control and t[prep]=='from':
++                    from .caption_frames import body_reference_at,object_np_reader
++                    relation=body_reference_at(self,i)
++                    receipt=self.object_nps.get(i)
++                    if relation is not None and receipt is None:
++                        receipt=object_np_reader(self)(i+relation[0],relative=False,domain='reference')
++                    if relation is not None and receipt is not None:
++                        if reference or receipt[1]>=prep:return False
++                        reference=True;extended=True;i=receipt[1]+1
++                        continue
+                 marker=instrumental_marker(t[i],s[i])
+                 if marker:
+                     if instrument:return False
+@@ -1401,6 +1466,9 @@ class RolePlan:
+                         extended=True;i+=1
+                         continue
+                     items=self.body_np(i,prep-1)
++                    whole_control=(t[i] in POSSESSIVES and bool(items)
++                        and all(self.parser.BODY_PART_CANONICAL.get(t[h]) in {'body','torso','hip'}
++                                for h,_,_ in items))
+                     if actor_result and (t[i] not in POSSESSIVES or not items
+                             or any(self.parser.BODY_PART_CANONICAL.get(t[h]) not in {'body','torso','hip'}
+                                    for h,_,_ in items)):
+@@ -1440,7 +1508,8 @@ class RolePlan:
+                         'and','or','he','she','they'}|self.parser.PEOPLE_WORDS|set(self.parser.BODY_PART_CANONICAL):
+                     nxt+=1
+                 if nxt==begin:return None
+-            if t[nxt:nxt+1]!=['to'] or not self.uninterrupted(end,nxt):return None
++            if (nxt>=len(t) or t[nxt] not in {'to','into'}
++                    or not self.uninterrupted(end,nxt)):return None
+             goal=self.posture_expression(nxt)
+             if goal is None:return None
+             if any(end<c.trigger_idx<nxt and c.trigger_idx not in self.removed for c in self.candidates):return None
+@@ -1476,6 +1545,19 @@ class RolePlan:
+                         adjacent=(1<=len(tail)<=2 and not any(w in RELATION_OPENERS|BOUNDARIES|
+                             set(self.parser.BODY_PART_CANONICAL)|self.parser.PEOPLE_WORDS|
+                             {'and','he','she','they'} for w in tail))
++            # Generic posture information refines an independently known
++            # family; it cannot erase that more specific core. Explicit entry
++            # particles still select the normal endpoint path below.
++            if (word=='in' and prior is not None and self.concepts[core].get('generic')
++                    and prior.canonical_verb in self.concepts
++                    and not self.concepts[prior.canonical_verb].get('generic')
++                    and self.projections.get(prior.trigger_idx) not in {
++                        v for spec in self.concepts.values() for v in spec['entry_particles'].values()}
++                    and actor_gap(prior,prep) and realized(prior,fragment=True)):
++                if adjacent and prior.canonical_verb in static_carriers:
++                    self.projections[prior.trigger_idx]=self.concepts[prior.canonical_verb]['static_core']
++                claim(prior.trigger_idx,'manner_state',value,prep,end,inside)
++                continue
+             if (word=='in' and adjacent and prior.canonical_verb in static_carriers
+                     and self.projections.get(prior.trigger_idx) not in {
+                         v for spec in self.concepts.values() for v in spec['entry_particles'].values()}
+@@ -1491,6 +1573,7 @@ class RolePlan:
+                     # carrier supplies the predicate; no guessed lexical verb.
+                     updated[prior.trigger_idx]=replace(prior,trigger_idx=form,canonical_verb=core,
+                         trigger_span_start=prior.trigger_span_start,trigger_span_end=end)
++                    self.removed.discard(form)
+                 continue
+             if prior is not None and realized(prior):
+                 pair=paired_goal(end) if word=='from' else None
+@@ -1512,8 +1595,9 @@ class RolePlan:
+                     (not reflexive_gap or reflexive_gap in [[v] for v in reflexives]
+                      or reflexive_gap[-1:] in (['body'],['torso']) and
+                         all(w in POSSESSIVES|{'own','body','torso'} for w in reflexive_gap)))
+-                entry=self.projections.get(prior.trigger_idx) in {
+-                    label for spec in self.concepts.values() for label in spec['entry_particles'].values()}
++                entry_labels={label for spec in self.concepts.values() for label in spec['entry_particles'].values()}
++                entry=(prior.canonical_verb in entry_labels
++                       or self.projections.get(prior.trigger_idx) in entry_labels)
+                 up_frame=prior.canonical_verb in {'get','get_up'} and (prior.canonical_verb=='get_up' or 'up' in gap)
+                 endpoint=(adjacent and (prior.canonical_verb in completed or up_frame or entry)
+                     or self_lower and (word!='in' or 'down' in gap)
+@@ -1527,8 +1611,10 @@ class RolePlan:
+                     claim(prior.trigger_idx,'result_state',value,prep,end,inside)
+                     continue
+                 if word=='from' and actor_gap(prior,prep) and prior.canonical_verb not in {'remain','stay'}:
+-                    # Uncertified from-X-to-Y retains unresolved granularity.
+-                    if t[end+1:end+2]==['to'] and self.posture_expression(end+1) is not None:continue
++                    if (pair is not None and prior.canonical_verb not in transitions
++                            and not (self_lower or directed_entry or support_result)):continue
++                    # An independently certified source stays valid when a
++                    # separate endpoint lacks sufficient actor-control proof.
+                     claim(prior.trigger_idx,'source_state',value,prep,end,inside)
+                     continue
+                 if (word=='in' and actor_gap(prior,prep) and prior.canonical_verb not in
+@@ -1553,13 +1639,21 @@ class RolePlan:
+                     continue
+                 if word=='from':
+                     claim(following.trigger_idx,'source_state',value,prep,end,inside)
+-                elif posture is not None:
++                else:
+                     self.projections[form]=self.concepts[core]['static_core']
+-                    updated[form]=replace(posture,trigger_span_start=prep,trigger_span_end=end)
+-            elif word=='in' and posture is not None and self.posture_subject_prefix(prep):
++                    updated[form]=(replace(posture,trigger_span_start=prep,trigger_span_end=end) if posture is not None
++                        else self.parser.TriggerCandidate(trigger_idx=form,canonical_verb=core,
++                            trigger_span_start=prep,trigger_span_end=end))
++                    self.removed.discard(form)
++            elif word=='in' and self.posture_subject_prefix(prep):
+                 self.projections[form]=self.concepts[core]['static_core']
+-                updated[form]=replace(posture,trigger_span_start=prep,trigger_span_end=end)
++                updated[form]=(replace(posture,trigger_span_start=prep,trigger_span_end=end) if posture is not None
++                    else self.parser.TriggerCandidate(trigger_idx=form,canonical_verb=core,
++                        trigger_span_start=prep,trigger_span_end=end))
++                self.removed.discard(form)
+ 
++        present={c.trigger_idx for c in self.candidates}
++        self.candidates.extend(c for anchor,c in updated.items() if anchor not in present)
+         for original in self.candidates:
+             i,core=original.trigger_idx,original.canonical_verb
+             if core not in self.concepts or i in self.removed: continue
+diff --git a/modified_tree/common/event_processing/data/motion_event_parser.py b/modified_tree/common/event_processing/data/motion_event_parser.py
+index 020fda67..7fa43f0f 100644
+--- a/modified_tree/common/event_processing/data/motion_event_parser.py
++++ b/modified_tree/common/event_processing/data/motion_event_parser.py
+@@ -3382,6 +3382,9 @@ def extract_motion_events(
+         from .action_concepts import validate_profile, load_posture_concepts
+         validate_profile(event_profile, open_vocab=open_vocab, allowed_verbs=allowed_verbs)
+         posture_concepts = load_posture_concepts()
++        if event_profile in {'role_bound_v1','slot_lean_v1','slot_lean_v2'}:
++            from .action_concepts import posture_semantics
++            posture_concepts = posture_semantics(posture_concepts)
+     tokens = [tok for tok in record.lemma_tokens if tok]
+     if not tokens:
+         tokens = [_normalize_surface_token(tok) for tok in re.findall(r"[A-Za-z0-9\-']+", record.caption.lower())]
+diff --git a/modified_tree/common/event_processing/tests/test_complete_postures.py b/modified_tree/common/event_processing/tests/test_complete_postures.py
+new file mode 100644
+index 00000000..dd454871
+--- /dev/null
++++ b/modified_tree/common/event_processing/tests/test_complete_postures.py
+@@ -0,0 +1,136 @@
++"""Complete posture names retain specific identity and independently owned state."""
++from copy import deepcopy
++import json
++from pathlib import Path
++import tempfile
++import unittest
++from unittest.mock import patch
++from check_complete_posture import reviews,active_view,SPEC,CORRECTION,IMPL_CORRECTION
++from probe_complete_posture import score
++from test_action_nps import profile_goals
++from test_named_activities import semantic_view
++
++EXTRA_SPECS,REFERENCE,GROUPS=reviews()
++EXTRA_SPECS=[*EXTRA_SPECS,REFERENCE/'references.json']
++LEGACY=SPEC.with_name('complete_posture_impl_legacy_scope_controls_20261030_v1.json')
++EXTRA_SPECS.append(LEGACY)
++SUPPLEMENTS=[SPEC.with_name('complete_posture_impl_'+name+'_controls_20261030_v1.json')
++             for name in ('fixed','reflection')]
++EXTRA_SPECS.extend(SUPPLEMENTS)
++EXTRA_SPECS.append(IMPL_CORRECTION)
++ROWS=[r for rows in GROUPS.values() for r in rows]
++ROWS.extend(r for path in SUPPLEMENTS for r in json.loads(path.read_text())['entries'])
++CONTROLS=[r for r in ROWS if active_view(r)['annotation']['goals']]
++DEFERRED=[r for r in ROWS if not active_view(r)['annotation']['goals']]
++
++
++def check(row,profile='slot_lean_v2',mode='modifier'):
++    from newproj.data.slot_provenance import parse_motion_text_events_traced as parse
++    ctx=parse(row['caption'],source_id=row['record_id'],open_vocab=True,use_caption_nlp=True,
++              event_profile=profile,generic_body_motion=mode)
++    events=[dict(event=semantic_view(g.event,g.slot_provenance),core_anchor=g.trigger_provenance['core_anchor'],
++                 expression_span=g.trigger_provenance['expression_span'],slot_provenance=g.slot_provenance)
++            for g in ctx.grounded_events]
++    goals=score(profile_goals(active_view(row),profile),events)
++    assert goals and all(g['outcome']=='met' for g in goals),(row['record_id'],profile,mode,goals)
++    return ctx
++
++
++class CompletePostureTests(unittest.TestCase):
++    def test_business_snapshot_migration_never_changes_original_semantic_goals(self):
++        from test_named_activities import ROWS as old_rows,check as old_check
++        row=next(r for r in old_rows if r['record_id']=='NA:REAL01');before=deepcopy(row)
++        old_check(row);self.assertEqual(row,before)
++        for key in ('caption','annotation'):
++            bad=deepcopy(row)
++            if key=='caption':bad['caption']='unreviewed caption'
++            else:bad['annotation']['unreviewed_override']=True
++            with self.subTest(key=key),self.assertRaises((AssertionError,ValueError)):old_check(bad)
++
++    def test_static_contract_migrations_are_exact_and_preserve_original_gold(self):
++        from test_posture_frames import reviewed_contract_view
++        for path in SUPPLEMENTS:
++            for r in json.loads(path.read_text())['entries']:
++                change=r['annotation'].get('contract_migration')
++                if change is None:continue
++                row=dict(record_id=change['record_id'],policy_id=change['policy_id'],
++                         caption=change['caption'],annotation=deepcopy(change['original_annotation']))
++                before=deepcopy(row);result=reviewed_contract_view(row)
++                self.assertEqual(row,before)
++                self.assertEqual(result['annotation'],change['effective_annotation'])
++                for key in ('caption','annotation'):
++                    bad=deepcopy(row)
++                    if key=='caption':bad[key]+=' extra'
++                    else:bad[key]['unreviewed_override']=True
++                    with self.subTest(record=r['record_id'],key=key),self.assertRaises(AssertionError):
++                        reviewed_contract_view(bad)
++
++    def test_scope_and_identity_across_layouts_and_body_modes(self):
++        ids={'CP:N03','CP:N04','CP:N07','CP:C01','CP:C02','CP:C08','CP:C12','CP:C27','CP:C29',
++             'CPI:M01','CPI:M02','CPI:M03','CPI:M04','CPI:M05','CPI:M06','CPI:M07','CPI:M08'}
++        for row in CONTROLS:
++            if row['record_id'] not in ids:continue
++            for profile in ('slot_lean_v2','slot_lean_v1','role_bound_v1'):
++                for mode in ('modifier','separate_event'):
++                    if (profile,mode)==('slot_lean_v2','modifier'):continue
++                    with self.subTest(record=row['record_id'],profile=profile,mode=mode):check(row,profile,mode)
++
++    def test_generic_view_is_derived_without_mutating_specific_registry(self):
++        from newproj.data.action_concepts import load_posture_concepts,posture_semantics,action_name_tables
++        specific=load_posture_concepts();before=deepcopy(specific);view=posture_semantics(specific)
++        self.assertEqual(specific,before);self.assertNotIn('pose',specific)
++        generic={core:spec for core,spec in view.items() if spec.get('generic')}
++        self.assertEqual(list(generic),['pose'])
++        self.assertEqual(generic['pose']['static_core'],'maintain_pose')
++        old,new=[action_name_tables(c,only=('aliases','open_aliases')) for c in (specific,view)]
++        self.assertEqual(old,new)
++        self.assertIs(posture_semantics(view),view)
++
++    def test_same_process_name_source_change_invalidates_derived_static_identity(self):
++        from newproj.data import action_concepts as ac
++        data=json.loads(ac.ACTION_NAMES_PATH.read_text())
++        data['nominal_names']['pose']['maintenance']['core']='held_pose'
++        with tempfile.TemporaryDirectory() as folder:
++            path=Path(folder)/'names.json';path.write_text(json.dumps(data))
++            with patch.object(ac,'ACTION_NAMES_PATH',path):
++                self.assertEqual(ac.posture_semantics(ac.load_posture_concepts())['pose']['static_core'],'held_pose')
++        self.assertEqual(ac.posture_semantics(ac.load_posture_concepts())['pose']['static_core'],'maintain_pose')
++
++    def test_specific_posture_state_keeps_whole_raw_source(self):
++        row=next(r for r in CONTROLS if r['record_id']=='CPI:M04');ctx=check(row);g=ctx.grounded_events[0]
++        self.assertEqual(g.event['verb'],'stand_still')
++        self.assertEqual(g.event['slots']['manner_state'],[dict(value='pose',qualifier='wide')])
++        p=g.slot_provenance['/slots/manner_state/0']
++        self.assertEqual(p['origin'],'explicit')
++        self.assertTrue(any(e['source_text']=='in a wide stance' for e in p['evidence']))
++
++    def test_generic_type_does_not_supply_body_or_a_new_literal_writer(self):
++        from newproj.data.slot_rewrite import rewrite_slot
++        row=next(r for r in CONTROLS if r['record_id']=='CP:C01');ctx=check(row);g=ctx.grounded_events[0]
++        self.assertNotIn('body_parts',g.event['slots'])
++        self.assertIn('riding',g.event['slots'].get('manner',[]))
++        result=rewrite_slot(ctx,g.event_ref,'/slots/manner/0','quickly',policy='manner_literal_v1')
++        self.assertNotEqual(result.status,'success');self.assertFalse(result.replacements)
++
++    def test_original_negative_and_explicit_schema_correction_remain_distinct(self):
++        raw=next(r for r in ROWS if r['record_id']=='CP:C29')
++        self.assertEqual(raw['annotation']['goals'][1]['expression'],'riding posture')
++        self.assertEqual(active_view(raw)['annotation']['goals'][1]['expression'],'riding')
++        self.assertEqual(raw['annotation'],json.loads(CORRECTION.read_text())['entries'][0]['annotation']['supersedes']['original_annotation'])
++
++    def test_nominal_carrier_anchor_correction_is_exact_and_keeps_raw_goals(self):
++        raw=next(r for r in ROWS if r['record_id']=='CPI:F22');before=deepcopy(raw)
++        self.assertEqual(raw['annotation']['goals'][2]['expression'],'jab')
++        self.assertEqual(active_view(raw)['annotation']['goals'][2]['expression'],'throws a single jab')
++        self.assertEqual(raw,before)
++        bad=deepcopy(raw);bad['annotation']['extra']=True
++        with self.assertRaises(AssertionError):active_view(bad)
++
++
++def case(row):
++    def test(self):check(row)
++    return test
++
++
++for row in CONTROLS:
++    setattr(CompletePostureTests,'test_control_'+row['record_id'].replace(':','_'),case(row))
+diff --git a/modified_tree/common/event_processing/tests/test_concept_admission.py b/modified_tree/common/event_processing/tests/test_concept_admission.py
+index 4ff553eb..fdabeadc 100644
+--- a/modified_tree/common/event_processing/tests/test_concept_admission.py
++++ b/modified_tree/common/event_processing/tests/test_concept_admission.py
+@@ -8,8 +8,8 @@ SPEC=SPECS[0]
+ EXTRA_SPECS=[*SPECS[1:],REFERENCE/'references.json']
+ ROWS=[(group,row) for group,rows in GROUPS.items() for row in rows]
+ # C2b2 now satisfies the original object/purpose goals without changing gold.
+-# The original riding-posture identity residual still requires C2c.
+-DEFERRED_KEYS={('natural','CA:N01')}
++# C2c1 now satisfies the original riding-posture goal; the gold is unchanged.
++DEFERRED_KEYS=set()
+ DEFERRED=[row for group,row in ROWS if (group,row['record_id']) in DEFERRED_KEYS]
+ CONTROLS=[row for group,row in ROWS if (group,row['record_id']) not in DEFERRED_KEYS]
+ 
+diff --git a/modified_tree/common/event_processing/tests/test_eventive_arguments.py b/modified_tree/common/event_processing/tests/test_eventive_arguments.py
+index 3dc766e3..cc200fe6 100644
+--- a/modified_tree/common/event_processing/tests/test_eventive_arguments.py
++++ b/modified_tree/common/event_processing/tests/test_eventive_arguments.py
+@@ -17,6 +17,8 @@ DEFERRED=json.loads(SPEC.with_name('eventive_argument_deferred_controls_20261025
+ 
+ 
+ def check(row,profile='slot_lean_v2'):
++    from test_posture_frames import reviewed_contract_view
++    row=reviewed_contract_view(row)
+     ctx=base_check(row,profile)
+     from newproj.data import motion_event_parser as p
+     from newproj.data.lexical_forms import canonical_lemma
+diff --git a/modified_tree/common/event_processing/tests/test_named_activities.py b/modified_tree/common/event_processing/tests/test_named_activities.py
+index 8a7df143..1d5c9fd7 100644
+--- a/modified_tree/common/event_processing/tests/test_named_activities.py
++++ b/modified_tree/common/event_processing/tests/test_named_activities.py
+@@ -36,14 +36,21 @@ def semantic_view(event,provenance):
+     return view
+ 
+ 
++def _check_preserved_snapshots(row,events):
++    for old in row['annotation'].get('preserved_events',[]):assert old in events,(row['record_id'],old)
++
++
++from test_posture_frames import historical_contract_check
++_check_preserved_snapshots=historical_contract_check(_check_preserved_snapshots)
++
++
+ def check(row,profile='slot_lean_v2'):
+     ctx=base_check(row,profile)
+     events=[dict(event=semantic_view(g.event,g.slot_provenance),expression_span=g.trigger_provenance['expression_span']) for g in ctx.grounded_events]
+     goals=compare(row,events)
+     assert goals and all(g['outcome']=='met' for g in goals),(row['record_id'],goals,[g.event for g in ctx.grounded_events])
+     if profile=='slot_lean_v2':
+-        for old in row['annotation'].get('preserved_events',[]):
+-            assert old in [g.event for g in ctx.grounded_events],(row['record_id'],old)
++        _check_preserved_snapshots(row,[g.event for g in ctx.grounded_events])
+     return ctx
+ 
+ 
+diff --git a/modified_tree/common/event_processing/tests/test_posture_frames.py b/modified_tree/common/event_processing/tests/test_posture_frames.py
+index df5b561f..03eae6dd 100644
+--- a/modified_tree/common/event_processing/tests/test_posture_frames.py
++++ b/modified_tree/common/event_processing/tests/test_posture_frames.py
+@@ -37,6 +37,7 @@ def historical_contract_check(check):
+                for name in ('object_scope','maintained_activity','named_activity')]
+         paths.append(directory/'common_nominal_head_legacy_scope_controls_20261028_v1.json')
+         paths.append(directory/'purpose_argument_legacy_scope_controls_20261029_v2.json')
++        paths.append(directory/'complete_posture_impl_legacy_scope_controls_20261030_v1.json')
+         resolutions=[r['annotation']['legacy_scope_resolution'] for path in paths
+                      for r in json.loads(path.read_text())['entries']]
+         matches=[r for r in resolutions if (r['record_id'],r['policy_id'])==
+@@ -163,6 +164,7 @@ def reviewed_contract_view(row):
+            for prefix in ('action_np','posture_np')]
+     paths.append(ROOT/'artifacts/human_review_library/review_specs/posture_np_contract_migration_controls_20261027_v2.json')
+     paths.append(ROOT/'artifacts/human_review_library/review_specs/purpose_argument_contract_migration_controls_20261029_v1.json')
++    paths.append(ROOT/'artifacts/human_review_library/review_specs/complete_posture_impl_fixed_controls_20261030_v1.json')
+     matches=[r['annotation']['contract_migration'] for path in paths if path.exists()
+              for r in json.loads(path.read_text())['entries']
+              if 'contract_migration' in r['annotation']
+diff --git a/modified_tree/common/event_processing/tests/test_role_arbitration.py b/modified_tree/common/event_processing/tests/test_role_arbitration.py
+index 91543524..176b2063 100644
+--- a/modified_tree/common/event_processing/tests/test_role_arbitration.py
++++ b/modified_tree/common/event_processing/tests/test_role_arbitration.py
+@@ -14,6 +14,8 @@ CONTROLS=json.loads(SPEC.read_text())['entries']
+ for path in EXTRA_SPECS:CONTROLS+=json.loads(path.read_text())['entries']
+ 
+ def check(row,profile='slot_lean_v2'):
++    from test_posture_frames import reviewed_contract_view
++    row=reviewed_contract_view(row)
+     # Human judgments use part/side components; compact profiles encode them.
+     projected=deepcopy(row)
+     if profile!='slot_lean_v2':
