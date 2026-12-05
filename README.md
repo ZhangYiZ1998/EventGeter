@@ -27,22 +27,44 @@ The generators and evaluations that consume the events are in
 The parser keeps being improved. Events rebuilt with the current version can differ slightly from the events of the
 paper; [`docs/DATA.md`](docs/DATA.md) gives the numbers.
 
-## Setup
+## Usage
+
+Every command runs from the repository root.
+
+**1. Setup and the released Judge** (trained on HumanML3D; sizes and sha256 in [`docs/CHECKPOINTS.md`](docs/CHECKPOINTS.md))
 
     conda env create -f environment.yml && conda activate eventgeter
     export PYTHONPATH=$PWD PYTHONHASHSEED=0
+    curl -LO https://github.com/ZhangYiZ1998/EventGeter/releases/download/v1.0/eventgeter_extraction_v1.tar
+    mkdir -p checkpoints && tar -xf eventgeter_extraction_v1.tar -C checkpoints    # -> checkpoints/extraction/
 
-## From a long-sequence dataset to an event dataset
+**2. Motion and captions** of HumanML3D ([`docs/DATA.md`](docs/DATA.md)); motion18 comes from the official HumanML3D
+preprocessing (section 1 of that document):
 
-1. **Motion**: build motion16 from your HumanML3D copy ([`docs/DATA.md`](docs/DATA.md), section 1).
-2. **Parse** the captions ([`docs/DATA.md`](docs/DATA.md), section 2).
-3. **Judge**: download the released Judge ([`docs/CHECKPOINTS.md`](docs/CHECKPOINTS.md)) or train it
-   ([`docs/TRAINING.md`](docs/TRAINING.md)).
-4. **Extract** the events ([`docs/EXTRACTION.md`](docs/EXTRACTION.md)).
+    python scripts/build_motion16.py --src datasets/HumanML3D/motion18 --out datasets/HumanML3D/motion16
+    python scripts/parse_texts.py --texts-dir datasets/HumanML3D/texts --output parsed/events.jsonl
 
-On HumanML3D, the annotations released with EventWeaver are the output of this pipeline. For another dataset,
-[`examples/frankenstein`](examples/frankenstein/README.md) runs every step on FrankenStein: Judge configuration,
-vocabulary and labels, Judge training, and extraction.
+**3. Check the installation.** The self-test runs the extraction on 63 HumanML3D captions and compares every output with
+the extraction that produced the paper's annotations (18 results, all must pass):
+
+    python tests/extraction_selftest/run_selftest.py --export parsed/events.jsonl
+
+**4. Extract events.** The input is one line per caption with its parsed events and the Judge head of each event
+(`LINES.jsonl`, format in [`docs/EXTRACTION.md`](docs/EXTRACTION.md)):
+
+    X="python -m eventgeter.extraction.cli"
+    $X queries-from-lines --lines LINES.jsonl --out queries.jsonl
+    $X score  --queries queries.jsonl --out-dir maps
+    $X events --maps maps --lines LINES.jsonl --out events.jsonl --merged-out events_merged.jsonl
+    $X clean  --events events.jsonl --lines LINES.jsonl --export parsed/events.jsonl --out clean.jsonl
+
+`events.jsonl` holds one window per event (`window`, `window_kind`); `clean.jsonl` adds the direction check of events
+with a direction slot. On HumanML3D, the annotations released with EventWeaver are the output of this pipeline.
+
+**Another dataset.** [`examples/frankenstein`](examples/frankenstein/README.md) runs every step on FrankenStein:
+dataset configuration, parsing, posture split, Judge vocabulary and labels, Judge training from scratch
+([`docs/TRAINING.md`](docs/TRAINING.md)), the `LINES.jsonl` of the dataset (`judge_lines.py`) and extraction with
+`--dataset-cfg` / `--ckpt`.
 
 ## What is and is not released
 
