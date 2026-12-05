@@ -1,7 +1,15 @@
 # Checkpoints and statistics
 
-The Judge and its statistics are distributed with the EventWeaver weights (separately from this repository). Place the
-files under `$EVENTGETER_CHECKPOINTS/extraction` (default: `checkpoints/extraction/` in the repository root).
+The Judge and its statistics are attached to the `v1.0` release of this repository as one archive with the directory
+`extraction/`. Unpack it into `$EVENTGETER_CHECKPOINTS` (default: `checkpoints/` in the repository root):
+
+| Archive | Bytes | sha256 | Contents |
+|---|---:|---|---|
+| [`eventgeter_extraction_v1.tar`](https://github.com/ZhangYiZ1998/EventGeter/releases/download/v1.0/eventgeter_extraction_v1.tar) | 644,720,640 | `d48bc3ae015b6fbf77b19002735bd54857632140eeff315d819303c4ced1afaf` | `extraction/` |
+
+    mkdir -p checkpoints && tar -xf eventgeter_extraction_v1.tar -C checkpoints
+
+Files:
 
 | File | Bytes | sha256 | Used by |
 |---|---:|---|---|

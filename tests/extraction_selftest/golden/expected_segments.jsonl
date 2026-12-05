@@ -1,0 +1,117 @@
+{"sample_id": "000475", "verb": "kneel_down", "segments": [[23, 216]], "pooled": 0.9099501967430115, "coverage": 0.6621160409556314, "T": 293}
+{"sample_id": "000475", "verb": "crawl", "segments": [[34, 222]], "pooled": 0.9833632707595825, "coverage": 0.6450511945392492, "T": 293}
+{"sample_id": "000475", "verb": "stand_up", "segments": [[58, 254]], "pooled": 0.966273844242096, "coverage": 0.6723549488054608, "T": 293}
+{"sample_id": "000675", "verb": "stretch", "segments": [[0, 36]], "pooled": 0.8796107769012451, "coverage": 0.12982456140350876, "T": 285}
+{"sample_id": "000675", "verb": "lower", "segments": [[0, 41]], "pooled": 0.9132075905799866, "coverage": 0.14736842105263157, "T": 285}
+{"sample_id": "000675", "verb": "pause", "segments": [[0, 284]], "pooled": 0.6238912343978882, "coverage": 1.0, "T": 285}
+{"sample_id": "000675", "verb": "raise", "segments": [[0, 18]], "pooled": 0.7207165956497192, "coverage": 0.06666666666666667, "T": 285}
+{"sample_id": "000675", "verb": "stand_still", "segments": [[0, 43], [227, 284]], "pooled": 0.849571168422699, "coverage": 0.35789473684210527, "T": 285}
+{"sample_id": "000675", "verb": "drop", "segments": [[0, 37]], "pooled": 0.8423956632614136, "coverage": 0.13333333333333333, "T": 285}
+{"sample_id": "000675", "verb": "move", "segments": [[0, 34]], "pooled": 0.5050734877586365, "coverage": 0.12280701754385964, "T": 285}
+{"sample_id": "000686", "verb": "stand_still", "segments": [[0, 219]], "pooled": 0.7098948359489441, "coverage": 1.0, "T": 220}
+{"sample_id": "000686", "verb": "look", "segments": [[27, 77], [143, 200]], "pooled": 0.685840904712677, "coverage": 0.4954545454545455, "T": 220}
+{"sample_id": "000995", "verb": "stop", "segments": [[157, 200]], "pooled": 0.22664609551429749, "coverage": 0.19730941704035873, "T": 223}
+{"sample_id": "001030", "verb": "stagger", "segments": [[29, 61], [113, 128], [141, 196], [213, 227], [279, 291]], "pooled": 0.7419679760932922, "coverage": 0.44333333333333336, "T": 300}
+{"sample_id": "001030", "verb": "turn", "segments": [[217, 297]], "pooled": 0.8784555792808533, "coverage": 0.27, "T": 300}
+{"sample_id": "001039", "verb": "walk", "segments": [[9, 102]], "pooled": 0.9993613362312317, "coverage": 0.8952380952380953, "T": 105}
+{"sample_id": "001039", "verb": "turn", "segments": [[39, 86]], "pooled": 0.5953500866889954, "coverage": 0.45714285714285713, "T": 105}
+{"sample_id": "001537", "verb": "jump", "segments": [[10, 29], [32, 49], [55, 70], [73, 90]], "pooled": 0.9995121955871582, "coverage": 0.6260869565217392, "T": 115}
+{"sample_id": "001854", "verb": "walk", "segments": [[6, 299]], "pooled": 0.998375415802002, "coverage": 0.98, "T": 300}
+{"sample_id": "001854", "verb": "relax", "segments": [], "pooled": 0.24717143177986145, "coverage": 0.0, "T": 300}
+{"sample_id": "001854", "verb": "swing", "segments": [[0, 23]], "pooled": 0.5871734619140625, "coverage": 0.08, "T": 300}
+{"sample_id": "001854", "verb": "check", "segments": [[64, 89], [100, 131], [135, 197], [206, 297]], "pooled": 0.2207440882921219, "coverage": 0.71, "T": 300}
+{"sample_id": "001854", "verb": "turn", "segments": [[92, 168], [233, 262]], "pooled": 0.5593686699867249, "coverage": 0.3566666666666667, "T": 300}
+{"sample_id": "001860", "verb": "stomp", "segments": [], "pooled": 0.015282010659575462, "coverage": 0.0, "T": 91}
+{"sample_id": "002194", "verb": "walk", "segments": [[11, 24], [44, 56], [74, 89], [136, 149], [169, 181], [199, 211], [224, 239], [254, 268], [286, 299]], "pooled": 0.9066832661628723, "coverage": 0.4266666666666667, "T": 300}
+{"sample_id": "002194", "verb": "step", "segments": [[0, 299]], "pooled": 0.9280776381492615, "coverage": 1.0, "T": 300}
+{"sample_id": "003159", "verb": "lower", "segments": [[0, 39]], "pooled": 0.9214498996734619, "coverage": 0.1568627450980392, "T": 255}
+{"sample_id": "003159", "verb": "pick", "segments": [[95, 126]], "pooled": 0.8970419764518738, "coverage": 0.12549019607843137, "T": 255}
+{"sample_id": "003159", "verb": "move", "segments": [[200, 245]], "pooled": 0.775974452495575, "coverage": 0.1803921568627451, "T": 255}
+{"sample_id": "003186", "verb": "step", "segments": [[2, 65], [77, 230], [246, 298]], "pooled": 0.8768648505210876, "coverage": 0.9033333333333333, "T": 300}
+{"sample_id": "003626", "verb": "stop", "segments": [[5, 98], [102, 145], [159, 273], [277, 299]], "pooled": 0.6459360122680664, "coverage": 0.92, "T": 300}
+{"sample_id": "003971", "verb": "stop", "segments": [[92, 113]], "pooled": 0.41565802693367004, "coverage": 0.19298245614035087, "T": 114}
+{"sample_id": "004208", "verb": "walk", "segments": [[5, 50], [90, 195], [228, 262]], "pooled": 0.9988248944282532, "coverage": 0.6233333333333333, "T": 300}
+{"sample_id": "004208", "verb": "turn", "segments": [[32, 85], [182, 229]], "pooled": 0.9265171885490417, "coverage": 0.34, "T": 300}
+{"sample_id": "004208", "verb": "run", "segments": [[254, 299]], "pooled": 0.9281427264213562, "coverage": 0.15333333333333332, "T": 300}
+{"sample_id": "004517", "verb": "raise", "segments": [[4, 30]], "pooled": 0.8933524489402771, "coverage": 0.2872340425531915, "T": 94}
+{"sample_id": "004517", "verb": "put", "segments": [[14, 67]], "pooled": 0.7539263963699341, "coverage": 0.574468085106383, "T": 94}
+{"sample_id": "004517", "verb": "stand_still", "segments": [[2, 89]], "pooled": 0.6840134263038635, "coverage": 0.9361702127659575, "T": 94}
+{"sample_id": "004517", "verb": "point", "segments": [[8, 72]], "pooled": 0.9062852263450623, "coverage": 0.6914893617021277, "T": 94}
+{"sample_id": "004517", "verb": "lift", "segments": [[5, 30]], "pooled": 0.8155573010444641, "coverage": 0.2765957446808511, "T": 94}
+{"sample_id": "004737", "verb": "move", "segments": [[0, 116], [123, 148], [255, 286]], "pooled": 0.35796648263931274, "coverage": 0.603448275862069, "T": 290}
+{"sample_id": "004737", "verb": "stop", "segments": [[28, 245], [262, 289]], "pooled": 0.24455374479293823, "coverage": 0.8482758620689655, "T": 290}
+{"sample_id": "005157", "verb": "walk", "segments": [[6, 29], [68, 93], [265, 279]], "pooled": 0.5896279811859131, "coverage": 0.21666666666666667, "T": 300}
+{"sample_id": "005157", "verb": "kneel_down", "segments": [[44, 78], [104, 133], [148, 175], [191, 237]], "pooled": 0.9248651266098022, "coverage": 0.4666666666666667, "T": 300}
+{"sample_id": "005157", "verb": "crawl", "segments": [[62, 235]], "pooled": 0.9864245653152466, "coverage": 0.58, "T": 300}
+{"sample_id": "005157", "verb": "stand_up", "segments": [[71, 261]], "pooled": 0.9818492531776428, "coverage": 0.6366666666666667, "T": 300}
+{"sample_id": "005306", "verb": "hold", "segments": [[57, 89], [148, 196], [232, 299]], "pooled": 0.47793030738830566, "coverage": 0.5, "T": 300}
+{"sample_id": "005306", "verb": "kick", "segments": [[0, 299]], "pooled": 0.9761041402816772, "coverage": 1.0, "T": 300}
+{"sample_id": "005374", "verb": "stand_still", "segments": [[2, 285]], "pooled": 0.6116042137145996, "coverage": 0.9466666666666667, "T": 300}
+{"sample_id": "005374", "verb": "look", "segments": [[0, 286]], "pooled": 0.32942667603492737, "coverage": 0.9566666666666667, "T": 300}
+{"sample_id": "005394", "verb": "step", "segments": [[272, 293]], "pooled": 0.27982422709465027, "coverage": 0.07482993197278912, "T": 294}
+{"sample_id": "005754", "verb": "raise", "segments": [[10, 42], [202, 226]], "pooled": 0.897520124912262, "coverage": 0.19333333333333333, "T": 300}
+{"sample_id": "006244", "verb": "kneel_still", "segments": [[0, 17], [85, 299]], "pooled": 0.9622977375984192, "coverage": 0.7766666666666666, "T": 300}
+{"sample_id": "006244", "verb": "stand_up", "segments": [[0, 20], [73, 299]], "pooled": 0.7601209878921509, "coverage": 0.8266666666666667, "T": 300}
+{"sample_id": "006251", "verb": "walk", "segments": [[67, 251]], "pooled": 0.9991903901100159, "coverage": 0.6166666666666667, "T": 300}
+{"sample_id": "006251", "verb": "turn", "segments": [[236, 292]], "pooled": 0.9129823446273804, "coverage": 0.19, "T": 300}
+{"sample_id": "006712", "verb": "stand_still", "segments": [[0, 74]], "pooled": 0.8008910417556763, "coverage": 1.0, "T": 75}
+{"sample_id": "006712", "verb": "block", "segments": [[0, 74]], "pooled": 0.883298397064209, "coverage": 1.0, "T": 75}
+{"sample_id": "006993", "verb": "gesture", "segments": [[113, 140], [150, 173]], "pooled": 0.7322501540184021, "coverage": 0.17333333333333334, "T": 300}
+{"sample_id": "006993", "verb": "wave", "segments": [[123, 154], [156, 212], [244, 273]], "pooled": 0.9755703806877136, "coverage": 0.39666666666666667, "T": 300}
+{"sample_id": "006993", "verb": "push", "segments": [[245, 277]], "pooled": 0.5280873775482178, "coverage": 0.11, "T": 300}
+{"sample_id": "007418", "verb": "raise", "segments": [[39, 61], [189, 214]], "pooled": 0.7688278555870056, "coverage": 0.16333333333333333, "T": 300}
+{"sample_id": "007418", "verb": "wave", "segments": [[192, 215], [236, 284]], "pooled": 0.9292755722999573, "coverage": 0.24333333333333335, "T": 300}
+{"sample_id": "007885", "verb": "lift", "segments": [[189, 212]], "pooled": 0.16364839673042297, "coverage": 0.08, "T": 300}
+{"sample_id": "008295", "verb": "struggle", "segments": [[8, 44], [57, 118], [120, 142], [145, 185], [188, 231], [254, 295]], "pooled": 0.8705871105194092, "coverage": 0.83, "T": 300}
+{"sample_id": "008295", "verb": "sit_down", "segments": [[29, 55], [223, 252]], "pooled": 0.5805107355117798, "coverage": 0.19, "T": 300}
+{"sample_id": "008917", "verb": "step", "segments": [[85, 115]], "pooled": 0.9198786616325378, "coverage": 0.22794117647058823, "T": 136}
+{"sample_id": "008917", "verb": "stop", "segments": [[81, 118]], "pooled": 0.23472125828266144, "coverage": 0.27941176470588236, "T": 136}
+{"sample_id": "009043", "verb": "throw", "segments": [[279, 299]], "pooled": 0.9413280487060547, "coverage": 0.07, "T": 300}
+{"sample_id": "009043", "verb": "rise", "segments": [[0, 229]], "pooled": 0.8665735721588135, "coverage": 0.7666666666666667, "T": 300}
+{"sample_id": "009107", "verb": "walk", "segments": [[43, 70], [108, 194], [238, 297]], "pooled": 0.9984801411628723, "coverage": 0.5833333333333334, "T": 300}
+{"sample_id": "009462", "verb": "step", "segments": [[0, 11]], "pooled": 0.529237687587738, "coverage": 0.15789473684210525, "T": 76}
+{"sample_id": "009462", "verb": "swing", "segments": [[1, 29]], "pooled": 0.22773797810077667, "coverage": 0.3815789473684211, "T": 76}
+{"sample_id": "010157", "verb": "run", "segments": [[21, 75]], "pooled": 0.9929409027099609, "coverage": 0.7236842105263158, "T": 76}
+{"sample_id": "010157", "verb": "curve", "segments": [[13, 75]], "pooled": 0.7703738808631897, "coverage": 0.8289473684210527, "T": 76}
+{"sample_id": "010157", "verb": "stop", "segments": [[18, 75]], "pooled": 0.5955127477645874, "coverage": 0.7631578947368421, "T": 76}
+{"sample_id": "010211", "verb": "drop", "segments": [[16, 47]], "pooled": 0.6463756561279297, "coverage": 0.10666666666666667, "T": 300}
+{"sample_id": "010211", "verb": "step", "segments": [[71, 132]], "pooled": 0.4539003074169159, "coverage": 0.20666666666666667, "T": 300}
+{"sample_id": "010211", "verb": "turn", "segments": [[81, 134]], "pooled": 0.7827996015548706, "coverage": 0.18, "T": 300}
+{"sample_id": "010211", "verb": "face", "segments": [[89, 142], [150, 299]], "pooled": 0.479051411151886, "coverage": 0.68, "T": 300}
+{"sample_id": "010482", "verb": "step", "segments": [[0, 63], [122, 135], [163, 191]], "pooled": 0.6955114603042603, "coverage": 0.5572916666666666, "T": 192}
+{"sample_id": "010482", "verb": "recover", "segments": [[0, 13], [152, 181]], "pooled": 0.9078945517539978, "coverage": 0.22916666666666666, "T": 192}
+{"sample_id": "010523", "verb": "walk", "segments": [[56, 131], [150, 187], [200, 213]], "pooled": 0.9491204023361206, "coverage": 0.463768115942029, "T": 276}
+{"sample_id": "010661", "verb": "slide", "segments": [[86, 114]], "pooled": 0.35411205887794495, "coverage": 0.09666666666666666, "T": 300}
+{"sample_id": "010854", "verb": "walk", "segments": [[42, 60]], "pooled": 0.8050302267074585, "coverage": 0.12101910828025478, "T": 157}
+{"sample_id": "010854", "verb": "kick", "segments": [[59, 96]], "pooled": 0.9398982524871826, "coverage": 0.24203821656050956, "T": 157}
+{"sample_id": "010911", "verb": "walk", "segments": [[62, 150]], "pooled": 0.9962305426597595, "coverage": 0.559748427672956, "T": 159}
+{"sample_id": "010911", "verb": "stop", "segments": [[0, 156]], "pooled": 0.7171072959899902, "coverage": 0.9874213836477987, "T": 159}
+{"sample_id": "011023", "verb": "step", "segments": [[2, 92], [126, 232], [273, 294]], "pooled": 0.8059038519859314, "coverage": 0.7333333333333333, "T": 300}
+{"sample_id": "011023", "verb": "throw", "segments": [[104, 127], [254, 276]], "pooled": 0.880193293094635, "coverage": 0.15666666666666668, "T": 300}
+{"sample_id": "011095", "verb": "step", "segments": [[96, 124]], "pooled": 0.643726646900177, "coverage": 0.2, "T": 145}
+{"sample_id": "011302", "verb": "stop", "segments": [[0, 102]], "pooled": 0.7347002029418945, "coverage": 0.7803030303030303, "T": 132}
+{"sample_id": "011584", "verb": "walk", "segments": [[2, 51], [136, 185]], "pooled": 0.9815552830696106, "coverage": 0.5376344086021505, "T": 186}
+{"sample_id": "011584", "verb": "stop", "segments": [[0, 42], [141, 185]], "pooled": 0.6285895705223083, "coverage": 0.4731182795698925, "T": 186}
+{"sample_id": "011584", "verb": "pick", "segments": [[35, 60]], "pooled": 0.7571298480033875, "coverage": 0.13978494623655913, "T": 186}
+{"sample_id": "011584", "verb": "place", "segments": [[34, 58]], "pooled": 0.5613696575164795, "coverage": 0.13440860215053763, "T": 186}
+{"sample_id": "011584", "verb": "turn", "segments": [[117, 148]], "pooled": 0.6948639750480652, "coverage": 0.17204301075268819, "T": 186}
+{"sample_id": "011602", "verb": "crouch_down", "segments": [[137, 181]], "pooled": 0.8170438408851624, "coverage": 0.15, "T": 300}
+{"sample_id": "011602", "verb": "hug", "segments": [[0, 12], [158, 193]], "pooled": 0.9370359182357788, "coverage": 0.16333333333333333, "T": 300}
+{"sample_id": "011904", "verb": "sit_down", "segments": [[54, 132], [199, 256]], "pooled": 0.9911410808563232, "coverage": 0.45666666666666667, "T": 300}
+{"sample_id": "011904", "verb": "stand_up", "segments": [[78, 195], [224, 299]], "pooled": 0.9568724632263184, "coverage": 0.6466666666666666, "T": 300}
+{"sample_id": "012016", "verb": "walk", "segments": [[0, 199]], "pooled": 0.9993811845779419, "coverage": 0.6666666666666666, "T": 300}
+{"sample_id": "012016", "verb": "stretch", "segments": [[257, 299]], "pooled": 0.9198541641235352, "coverage": 0.14333333333333334, "T": 300}
+{"sample_id": "012038", "verb": "stand_still", "segments": [[0, 99]], "pooled": 0.6814374327659607, "coverage": 1.0, "T": 100}
+{"sample_id": "012038", "verb": "shake", "segments": [[0, 14], [77, 99]], "pooled": 0.7917638421058655, "coverage": 0.38, "T": 100}
+{"sample_id": "012178", "verb": "sit_down", "segments": [[59, 96]], "pooled": 0.8522326946258545, "coverage": 0.12666666666666668, "T": 300}
+{"sample_id": "012178", "verb": "face", "segments": [[15, 205], [239, 299]], "pooled": 0.6135920286178589, "coverage": 0.84, "T": 300}
+{"sample_id": "012178", "verb": "stand_up", "segments": [[72, 216]], "pooled": 0.7349123954772949, "coverage": 0.48333333333333334, "T": 300}
+{"sample_id": "012642", "verb": "hop", "segments": [[46, 115]], "pooled": 0.9101254343986511, "coverage": 0.2755905511811024, "T": 254}
+{"sample_id": "012642", "verb": "spin", "segments": [[51, 78], [153, 186]], "pooled": 0.9283521771430969, "coverage": 0.2440944881889764, "T": 254}
+{"sample_id": "012642", "verb": "stand_up", "segments": [[146, 167], [180, 201], [215, 253]], "pooled": 0.7338024377822876, "coverage": 0.32677165354330706, "T": 254}
+{"sample_id": "012766", "verb": "take", "segments": [[38, 62], [106, 131]], "pooled": 0.45410847663879395, "coverage": 0.17, "T": 300}
+{"sample_id": "012766", "verb": "turn", "segments": [[69, 98], [112, 139], [177, 211]], "pooled": 0.558093249797821, "coverage": 0.31, "T": 300}
+{"sample_id": "013048", "verb": "move", "segments": [[0, 251]], "pooled": 0.4703065752983093, "coverage": 0.9655172413793104, "T": 261}
+{"sample_id": "013048", "verb": "box", "segments": [[1, 125], [132, 205], [214, 242]], "pooled": 0.964414656162262, "coverage": 0.8735632183908046, "T": 261}
+{"sample_id": "014365", "verb": "bring", "segments": [[66, 299]], "pooled": 0.8260610103607178, "coverage": 0.78, "T": 300}
+{"sample_id": "014586", "verb": "walk", "segments": [[91, 103], [163, 185], [255, 294]], "pooled": 0.7667766809463501, "coverage": 0.25333333333333335, "T": 300}

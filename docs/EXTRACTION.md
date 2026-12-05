@@ -27,6 +27,20 @@ per-event rules for a configured dataset.
 `--ckpt` (a Judge trained on that dataset), `--mask-file`, `--decode-params` and `--verb-stats`. See
 `examples/frankenstein`.
 
+## Self-test
+
+`tests/extraction_selftest/run_selftest.py` runs the extraction on a fixed set of HumanML3D captions (51 captions with
+117 Judge queries, 12 mirrored captions) and compares every output exactly with the output of the extraction that
+produced the paper's annotations: Judge maps, segments, events, merged events, direction cleaning. No caption text is
+shipped; the test restores the inputs from your parser export and checks each restored line against a hash of the
+original. It needs the Judge assets, motion16 and the parser export of all HumanML3D captions:
+
+    python scripts/parse_texts.py --texts-dir datasets/HumanML3D/texts --output parsed/events.jsonl
+    python tests/extraction_selftest/run_selftest.py --export parsed/events.jsonl
+
+It prints 18 results (9 checks, each with a control that must differ) and exits with 0 when all pass. CPU, a few
+minutes.
+
 ## How this code was checked
 
 The extraction was compared with the frozen extraction release that produced the paper's annotations, on the same

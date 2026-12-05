@@ -47,7 +47,7 @@ vocabulary and labels, Judge training, and extraction.
 ## What is and is not released
 
 - **Released:** the code above; the Judge checkpoint and its statistics; the text-free Judge training labels (in the
-  annotation package distributed with the EventWeaver checkpoints).
+  annotation package [`eventweaver_annotations_v1.tar.gz`](https://github.com/ZhangYiZ1998/EventWeaver_new/releases/download/v1.0/eventweaver_annotations_v1.tar.gz) of the EventWeaver release).
 - **Not released:** HumanML3D captions or any text derived from them; AMASS and SMPL files; the LLM-annotated reference
   of the held-out parser check.
 

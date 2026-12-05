@@ -7,7 +7,7 @@ from your own copies.
 |---|---|
 | HumanML3D (official preprocessing output and `texts/`) | `datasets/HumanML3D/` |
 | SMPL neutral body model ([smpl.is.tue.mpg.de](https://smpl.is.tue.mpg.de)) | `datasets/smpl/smpl/SMPL_NEUTRAL.pkl` (`EVENTGETER_SMPL_DIR`, or the file itself via `EVENTGETER_SMPL_MODEL`) |
-| For Judge training only: `splits/` and `judge_train/` of the annotation package distributed with the EventWeaver checkpoints | `datasets/eventgeter/` (`EVENTGETER_DATA_ROOT`) |
+| For Judge training only: `splits/` and `judge_train/` of the annotation package [`eventweaver_annotations_v1.tar.gz`](https://github.com/ZhangYiZ1998/EventWeaver_new/releases/download/v1.0/eventweaver_annotations_v1.tar.gz) (EventWeaver release `v1.0`) | `datasets/eventgeter/` (`EVENTGETER_DATA_ROOT`) |
 
 | Built here | Default location (environment variable) |
 |---|---|
@@ -59,10 +59,12 @@ none is dropped silently.
 
 The Judge is trained on the HumanML3D splits with labels derived from the parse: action dictionaries (verb lemmas,
 motion ids, frame spans), a per-verb attribute table and direction frames. These files contain no caption text and are
-distributed in the annotation package of EventWeaver. Copy two of its directories into the data root:
+distributed in the annotation package of EventWeaver ([`eventweaver_annotations_v1.tar.gz`](https://github.com/ZhangYiZ1998/EventWeaver_new/releases/download/v1.0/eventweaver_annotations_v1.tar.gz)). Unpack it and copy two of its directories into the
+data root:
 
+    tar -xzf eventweaver_annotations_v1.tar.gz    # -> annotations_v1/
     mkdir -p datasets/eventgeter
-    cp -r <annotation package>/splits <annotation package>/judge_train datasets/eventgeter/
+    cp -r annotations_v1/splits annotations_v1/judge_train datasets/eventgeter/
 
 `eventgeter/judge/training/dataset.py` describes the dataset configuration. The HumanML3D configuration is built in
 (`--dataset-cfg` omitted); `examples/frankenstein` writes a configuration for another dataset.
