@@ -211,7 +211,7 @@ def main():
         for v in verbs:
             f = heads_dir / f'{v}.pt'
             if f.exists():
-                net.heads[v].load_state_dict(torch.load(f, map_location='cpu')['state_dict'], strict=True)
+                net.heads[v].load_state_dict(torch.load(f, map_location='cpu', weights_only=False)['state_dict'], strict=True)
                 done.append(v)
             elif (heads_dir / f'{v}.skip.json').exists():
                 skipped.append(v)            # as the original flow: keep the base (stage-1) weights, not counted as trained
@@ -282,7 +282,7 @@ def main():
         torch.save({'verb': v, 'state_dict': {k: t.detach().cpu() for k, t in net.heads[v].state_dict().items()}}, f)
         if not a.keep_current:
             # the head weights are in f; best/last in _current/<v>/ are full models (frozen part equal to the base); only the *.ckpt of this head directory are deleted
-            chk = torch.load(f, map_location='cpu')['state_dict']
+            chk = torch.load(f, map_location='cpu', weights_only=False)['state_dict']
             if set(chk) != set(net.heads[v].state_dict()):
                 raise RuntimeError(f'[{v}] key set of the head weight file read back is wrong; intermediate ckpts not deleted')
             for c in sorted((s2 / '_current' / v).glob('*.ckpt')):

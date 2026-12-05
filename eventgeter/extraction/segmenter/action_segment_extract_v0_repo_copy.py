@@ -93,7 +93,7 @@ def load_action_judge_segmenter(
     else:
         judge = PartWiseWTALSingleVerb(judge_cfg).to(device)
 
-    ckpt = torch.load(ckpt_path, map_location="cpu")
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     raw_state = ckpt.get("state_dict", ckpt)
     if not isinstance(raw_state, dict):
         raise ValueError(f"Invalid judge checkpoint format: {ckpt_path}")
