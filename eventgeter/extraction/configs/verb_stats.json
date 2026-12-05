@@ -1,0 +1,2389 @@
+{
+ "base_judge": "J141V3_dir_s0",
+ "description": "Per-head reliability of the Judge sequence-level detector on the validation split, attached to extracted events as verb_reliability / verb_error_type.",
+ "rules": {
+  "unreliable": "validation sequence-level detection accuracy < 0.75",
+  "unknown": "fewer than 10 validation positives (not evaluated)",
+  "false_positive_prone": "false-positive rate > miss rate (unreliable heads only)",
+  "miss_prone": "miss rate >= false-positive rate (unreliable heads only)",
+  "low_confidence (window level, computed at extraction time)": "pooled probability of the (motion, head) pair < 0.5"
+ },
+ "verbs": {
+  "adjust": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8077,
+   "val_tpr": 0.6923,
+   "val_fpr": 0.0769,
+   "val_n_pos": 13
+  },
+  "aim": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "applaud": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "approach": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "arch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "assist": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "attack": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "balance": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8485,
+   "val_tpr": 0.7273,
+   "val_fpr": 0.0303,
+   "val_n_pos": 33
+  },
+  "bang": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bat": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bend": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7047,
+   "val_tpr": 0.614,
+   "val_fpr": 0.2047,
+   "val_n_pos": 171
+  },
+  "block": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bob": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bounce": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.5,
+   "val_tpr": 0.5263,
+   "val_fpr": 0.5263,
+   "val_n_pos": 19
+  },
+  "bow": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9583,
+   "val_tpr": 1.0,
+   "val_fpr": 0.0833,
+   "val_n_pos": 12
+  },
+  "box": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7727,
+   "val_tpr": 0.6364,
+   "val_fpr": 0.0909,
+   "val_n_pos": 11
+  },
+  "brace": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "break": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bring": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7267,
+   "val_tpr": 0.88,
+   "val_fpr": 0.4267,
+   "val_n_pos": 75
+  },
+  "brush": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7333,
+   "val_tpr": 0.6667,
+   "val_fpr": 0.2,
+   "val_n_pos": 15
+  },
+  "build": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "bump": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "carry": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cast": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "catch": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8478,
+   "val_tpr": 0.7826,
+   "val_fpr": 0.087,
+   "val_n_pos": 23
+  },
+  "change": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "check": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.5714,
+   "val_fpr": 0.0714,
+   "val_n_pos": 14
+  },
+  "cheer": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "chop": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "circle": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.5,
+   "val_tpr": 0.3529,
+   "val_fpr": 0.3529,
+   "val_n_pos": 34
+  },
+  "clap": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.95,
+   "val_tpr": 0.95,
+   "val_fpr": 0.05,
+   "val_n_pos": 20
+  },
+  "clasp": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8929,
+   "val_tpr": 0.9286,
+   "val_fpr": 0.1429,
+   "val_n_pos": 14
+  },
+  "clean": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.6,
+   "val_fpr": 0.1,
+   "val_n_pos": 10
+  },
+  "climb": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9474,
+   "val_tpr": 0.8947,
+   "val_fpr": 0.0,
+   "val_n_pos": 19
+  },
+  "clockwise": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7,
+   "val_tpr": 0.5333,
+   "val_fpr": 0.1333,
+   "val_n_pos": 15
+  },
+  "close": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "clutch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "collect": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "color": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "come": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7093,
+   "val_tpr": 0.6744,
+   "val_fpr": 0.2558,
+   "val_n_pos": 43
+  },
+  "cook": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cough": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "counter": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cover": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cradle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "crawl": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9737,
+   "val_tpr": 0.9474,
+   "val_fpr": 0.0,
+   "val_n_pos": 19
+  },
+  "creep": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cross": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8243,
+   "val_tpr": 0.7568,
+   "val_fpr": 0.1081,
+   "val_n_pos": 37
+  },
+  "crouch_down": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9091,
+   "val_tpr": 0.9091,
+   "val_fpr": 0.0909,
+   "val_n_pos": 22
+  },
+  "crouch_still": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9167,
+   "val_tpr": 1.0,
+   "val_fpr": 0.1667,
+   "val_n_pos": 12
+  },
+  "cup": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "curl": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "curve": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "cut": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dance": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8806,
+   "val_tpr": 0.8806,
+   "val_fpr": 0.1194,
+   "val_n_pos": 67
+  },
+  "dart": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dash": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "defend": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "deliver": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "descend": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dial": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dig": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dip": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dodge": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "drag": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "draw": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "drift": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "drink": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7647,
+   "val_tpr": 0.7647,
+   "val_fpr": 0.2353,
+   "val_n_pos": 17
+  },
+  "drop": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7121,
+   "val_tpr": 0.7273,
+   "val_fpr": 0.303,
+   "val_n_pos": 33
+  },
+  "drum": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dry": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "duck": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "dust": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "eat": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.65,
+   "val_tpr": 0.4,
+   "val_fpr": 0.1,
+   "val_n_pos": 10
+  },
+  "elbow": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "enter": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "exercise": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.6,
+   "val_fpr": 0.1,
+   "val_n_pos": 20
+  },
+  "extend": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6667,
+   "val_tpr": 0.7556,
+   "val_fpr": 0.4222,
+   "val_n_pos": 45
+  },
+  "face": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.4706,
+   "val_tpr": 0.5294,
+   "val_fpr": 0.5882,
+   "val_n_pos": 17
+  },
+  "fall": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7333,
+   "val_tpr": 0.6,
+   "val_fpr": 0.1333,
+   "val_n_pos": 15
+  },
+  "fiddle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "fight": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "fill": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "flap": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "flex": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "flick": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "fling": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "flip": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "fold": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8929,
+   "val_tpr": 0.8571,
+   "val_fpr": 0.0714,
+   "val_n_pos": 14
+  },
+  "gather": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "gesture": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7065,
+   "val_tpr": 0.7391,
+   "val_fpr": 0.3261,
+   "val_n_pos": 46
+  },
+  "glance": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "grab": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6786,
+   "val_tpr": 0.6607,
+   "val_fpr": 0.3036,
+   "val_n_pos": 56
+  },
+  "grasp": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "greet": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "grip": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "guard": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "guide": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "hammer": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "hand": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.8333,
+   "val_fpr": 0.3333,
+   "val_n_pos": 12
+  },
+  "hang": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.5455,
+   "val_tpr": 0.5455,
+   "val_fpr": 0.4545,
+   "val_n_pos": 11
+  },
+  "head": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "help": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "hit": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7381,
+   "val_tpr": 0.619,
+   "val_fpr": 0.1429,
+   "val_n_pos": 21
+  },
+  "hold": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7441,
+   "val_tpr": 0.8353,
+   "val_fpr": 0.3471,
+   "val_n_pos": 170
+  },
+  "hop": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9487,
+   "val_tpr": 0.9744,
+   "val_fpr": 0.0769,
+   "val_n_pos": 39
+  },
+  "hug": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "hunch": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7353,
+   "val_tpr": 0.7647,
+   "val_fpr": 0.2941,
+   "val_n_pos": 17
+  },
+  "hurt": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "inspect": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "itch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "jab": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "jerk": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "jog": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9831,
+   "val_tpr": 0.9831,
+   "val_fpr": 0.0169,
+   "val_n_pos": 59
+  },
+  "jump": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9369,
+   "val_tpr": 0.9223,
+   "val_fpr": 0.0485,
+   "val_n_pos": 103
+  },
+  "jumping_jack": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9643,
+   "val_tpr": 0.9643,
+   "val_fpr": 0.0357,
+   "val_n_pos": 28
+  },
+  "karate": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "kick": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9348,
+   "val_tpr": 0.9275,
+   "val_fpr": 0.058,
+   "val_n_pos": 69
+  },
+  "knee": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "kneel_down": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 1.0,
+   "val_tpr": 1.0,
+   "val_fpr": 0.0,
+   "val_n_pos": 10
+  },
+  "kneel_still": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.95,
+   "val_tpr": 0.9,
+   "val_fpr": 0.0,
+   "val_n_pos": 10
+  },
+  "knock": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "land": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8333,
+   "val_tpr": 0.6667,
+   "val_fpr": 0.0,
+   "val_n_pos": 15
+  },
+  "launch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lay": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8,
+   "val_tpr": 0.7,
+   "val_fpr": 0.1,
+   "val_n_pos": 10
+  },
+  "lead": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6538,
+   "val_tpr": 0.3846,
+   "val_fpr": 0.0769,
+   "val_n_pos": 13
+  },
+  "lean": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6603,
+   "val_tpr": 0.641,
+   "val_fpr": 0.3205,
+   "val_n_pos": 78
+  },
+  "leap": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "leg": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "level": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lie": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lift": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6589,
+   "val_tpr": 0.6822,
+   "val_fpr": 0.3643,
+   "val_n_pos": 129
+  },
+  "limp": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "listen": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lock": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "look": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6558,
+   "val_tpr": 0.7273,
+   "val_fpr": 0.4156,
+   "val_n_pos": 77
+  },
+  "lounge": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lower": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.7571,
+   "val_fpr": 0.2571,
+   "val_n_pos": 70
+  },
+  "lumber": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "lunge": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7308,
+   "val_tpr": 0.6923,
+   "val_fpr": 0.2308,
+   "val_n_pos": 13
+  },
+  "maintain": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "march": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "mimic": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "mop": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "motion": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "move": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.5875,
+   "val_tpr": 0.5167,
+   "val_fpr": 0.3417,
+   "val_n_pos": 360
+  },
+  "nod": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "observe": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "open": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7083,
+   "val_tpr": 0.6667,
+   "val_fpr": 0.25,
+   "val_n_pos": 12
+  },
+  "pace": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7903,
+   "val_tpr": 0.8065,
+   "val_fpr": 0.2258,
+   "val_n_pos": 31
+  },
+  "paddle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "paint": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "palm": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pass": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pause": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pet": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pick": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8598,
+   "val_tpr": 0.8411,
+   "val_fpr": 0.1215,
+   "val_n_pos": 107
+  },
+  "pitch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pivot": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7931,
+   "val_tpr": 0.8621,
+   "val_fpr": 0.2759,
+   "val_n_pos": 29
+  },
+  "place": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7184,
+   "val_tpr": 0.6408,
+   "val_fpr": 0.2039,
+   "val_n_pos": 103
+  },
+  "point": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.625,
+   "val_tpr": 0.375,
+   "val_fpr": 0.125,
+   "val_n_pos": 16
+  },
+  "poke": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pose": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6818,
+   "val_tpr": 0.6364,
+   "val_fpr": 0.2727,
+   "val_n_pos": 11
+  },
+  "pound": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pour": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8929,
+   "val_tpr": 0.9286,
+   "val_fpr": 0.1429,
+   "val_n_pos": 14
+  },
+  "pray": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "press": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "prop": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "propel": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "pull": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.5952,
+   "val_tpr": 0.619,
+   "val_fpr": 0.4286,
+   "val_n_pos": 21
+  },
+  "pump": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "punch": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9762,
+   "val_tpr": 0.9524,
+   "val_fpr": 0.0,
+   "val_n_pos": 21
+  },
+  "push": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.787,
+   "val_tpr": 0.7778,
+   "val_fpr": 0.2037,
+   "val_n_pos": 54
+  },
+  "put": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.7329,
+   "val_tpr": 0.8219,
+   "val_fpr": 0.3562,
+   "val_n_pos": 146
+  },
+  "raise": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6816,
+   "val_tpr": 0.7689,
+   "val_fpr": 0.4057,
+   "val_n_pos": 212
+  },
+  "rake": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "reach": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7273,
+   "val_tpr": 0.6705,
+   "val_fpr": 0.2159,
+   "val_n_pos": 88
+  },
+  "recover": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.95,
+   "val_tpr": 0.9,
+   "val_fpr": 0.0,
+   "val_n_pos": 10
+  },
+  "regain": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.5714,
+   "val_fpr": 0.0714,
+   "val_n_pos": 14
+  },
+  "relax": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "release": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "remain": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "remove": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "rest": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7292,
+   "val_tpr": 0.5,
+   "val_fpr": 0.0417,
+   "val_n_pos": 24
+  },
+  "reverse": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "ride": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "ring": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "rise": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "rock": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "roll": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8182,
+   "val_tpr": 0.9091,
+   "val_fpr": 0.2727,
+   "val_n_pos": 11
+  },
+  "rotate": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6406,
+   "val_tpr": 0.7812,
+   "val_fpr": 0.5,
+   "val_n_pos": 32
+  },
+  "row": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "rub": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8611,
+   "val_tpr": 0.7778,
+   "val_fpr": 0.0556,
+   "val_n_pos": 18
+  },
+  "run": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9375,
+   "val_tpr": 0.875,
+   "val_fpr": 0.0,
+   "val_n_pos": 96
+  },
+  "rush": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "salute": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "saw": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "scan": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "scoop": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "scratch": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.75,
+   "val_tpr": 0.5556,
+   "val_fpr": 0.0556,
+   "val_n_pos": 18
+  },
+  "screw": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "scrub": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "seat": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "serve": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "settle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "sew": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "shake": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.641,
+   "val_tpr": 0.641,
+   "val_fpr": 0.359,
+   "val_n_pos": 39
+  },
+  "shape": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "shield": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "shoot": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "show": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6923,
+   "val_tpr": 0.6154,
+   "val_fpr": 0.2308,
+   "val_n_pos": 13
+  },
+  "shuffle": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8269,
+   "val_tpr": 0.7692,
+   "val_fpr": 0.1154,
+   "val_n_pos": 26
+  },
+  "sidestep": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9722,
+   "val_tpr": 1.0,
+   "val_fpr": 0.0556,
+   "val_n_pos": 18
+  },
+  "signal": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "sip": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "sit_down": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9545,
+   "val_tpr": 0.9091,
+   "val_fpr": 0.0,
+   "val_n_pos": 44
+  },
+  "sit_still": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8906,
+   "val_tpr": 0.8438,
+   "val_fpr": 0.0625,
+   "val_n_pos": 32
+  },
+  "skip": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8846,
+   "val_tpr": 0.7692,
+   "val_fpr": 0.0,
+   "val_n_pos": 13
+  },
+  "slam": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "slap": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "slice": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "slide": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9118,
+   "val_tpr": 0.9412,
+   "val_fpr": 0.1176,
+   "val_n_pos": 17
+  },
+  "slump": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "smack": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "smash": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "smell": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "sneak": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "spin": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8636,
+   "val_tpr": 0.7955,
+   "val_fpr": 0.0682,
+   "val_n_pos": 44
+  },
+  "splay": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "spread": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.875,
+   "val_tpr": 0.9375,
+   "val_fpr": 0.1875,
+   "val_n_pos": 16
+  },
+  "sprint": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.875,
+   "val_tpr": 0.875,
+   "val_fpr": 0.125,
+   "val_n_pos": 16
+  },
+  "squat_down": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8,
+   "val_tpr": 0.8,
+   "val_fpr": 0.2,
+   "val_n_pos": 20
+  },
+  "squat_still": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 1.0,
+   "val_tpr": 1.0,
+   "val_fpr": 0.0,
+   "val_n_pos": 12
+  },
+  "squeeze": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stack": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stagger": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6818,
+   "val_tpr": 0.6364,
+   "val_fpr": 0.2727,
+   "val_n_pos": 11
+  },
+  "stand_still": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6763,
+   "val_tpr": 0.8045,
+   "val_fpr": 0.4519,
+   "val_n_pos": 312
+  },
+  "stand_up": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8238,
+   "val_tpr": 0.7619,
+   "val_fpr": 0.1143,
+   "val_n_pos": 105
+  },
+  "stare": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stay": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.65,
+   "val_tpr": 0.5,
+   "val_fpr": 0.2,
+   "val_n_pos": 20
+  },
+  "steady": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "steer": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "step": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7631,
+   "val_tpr": 0.7904,
+   "val_fpr": 0.2642,
+   "val_n_pos": 439
+  },
+  "stir": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8438,
+   "val_tpr": 0.875,
+   "val_fpr": 0.1875,
+   "val_n_pos": 16
+  },
+  "stomp": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stop": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7656,
+   "val_tpr": 0.8229,
+   "val_fpr": 0.2917,
+   "val_n_pos": 192
+  },
+  "straighten": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.7,
+   "val_tpr": 0.6,
+   "val_fpr": 0.2,
+   "val_n_pos": 10
+  },
+  "stretch": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8672,
+   "val_tpr": 0.8594,
+   "val_fpr": 0.125,
+   "val_n_pos": 64
+  },
+  "stride": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6364,
+   "val_tpr": 0.4545,
+   "val_fpr": 0.1818,
+   "val_n_pos": 11
+  },
+  "strike": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stroke": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6818,
+   "val_tpr": 0.5455,
+   "val_fpr": 0.1818,
+   "val_n_pos": 11
+  },
+  "stroll": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "struggle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "strum": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "strut": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stuff": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "stumble": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7959,
+   "val_tpr": 0.7347,
+   "val_fpr": 0.1429,
+   "val_n_pos": 49
+  },
+  "swat": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "sway": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.5789,
+   "val_tpr": 0.4211,
+   "val_fpr": 0.2632,
+   "val_n_pos": 38
+  },
+  "sweep": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "swim": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9091,
+   "val_tpr": 0.9091,
+   "val_fpr": 0.0909,
+   "val_n_pos": 11
+  },
+  "swing": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6273,
+   "val_tpr": 0.5909,
+   "val_fpr": 0.3364,
+   "val_n_pos": 110
+  },
+  "swipe": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "swirl": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "switch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "swivel": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "take": {
+   "reliability": "unreliable",
+   "error_type": "miss_prone",
+   "val_detect_acc": 0.6333,
+   "val_tpr": 0.6333,
+   "val_fpr": 0.3667,
+   "val_n_pos": 30
+  },
+  "tap": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "throw": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8433,
+   "val_tpr": 0.8209,
+   "val_fpr": 0.1343,
+   "val_n_pos": 67
+  },
+  "thrust": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "tie": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "tilt": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8611,
+   "val_tpr": 0.8333,
+   "val_fpr": 0.1111,
+   "val_n_pos": 18
+  },
+  "tip": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "toe": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "toss": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "touch": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.6951,
+   "val_tpr": 0.7073,
+   "val_fpr": 0.3171,
+   "val_n_pos": 41
+  },
+  "trip": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8846,
+   "val_tpr": 0.8462,
+   "val_fpr": 0.0769,
+   "val_n_pos": 13
+  },
+  "tuck": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "turn": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8315,
+   "val_tpr": 0.809,
+   "val_fpr": 0.1461,
+   "val_n_pos": 267
+  },
+  "twist": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8,
+   "val_tpr": 0.7,
+   "val_fpr": 0.1,
+   "val_n_pos": 20
+  },
+  "unfold": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "uplift": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "use": {
+   "reliability": "unreliable",
+   "error_type": "false_positive_prone",
+   "val_detect_acc": 0.4231,
+   "val_tpr": 0.6154,
+   "val_fpr": 0.7692,
+   "val_n_pos": 13
+  },
+  "veer": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "walk": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.9123,
+   "val_tpr": 0.8884,
+   "val_fpr": 0.0638,
+   "val_n_pos": 690
+  },
+  "waltz": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8846,
+   "val_tpr": 0.8462,
+   "val_fpr": 0.0769,
+   "val_n_pos": 13
+  },
+  "wander": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "wash": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8,
+   "val_tpr": 0.8,
+   "val_fpr": 0.2,
+   "val_n_pos": 15
+  },
+  "watch": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "wave": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.8297,
+   "val_tpr": 0.8132,
+   "val_fpr": 0.1538,
+   "val_n_pos": 91
+  },
+  "wiggle": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "wind": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "wipe": {
+   "reliability": "ok",
+   "error_type": null,
+   "val_detect_acc": 0.7708,
+   "val_tpr": 0.7917,
+   "val_fpr": 0.25,
+   "val_n_pos": 24
+  },
+  "wrap": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "write": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "yawn": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  },
+  "zag": {
+   "reliability": "unknown",
+   "error_type": null,
+   "val_detect_acc": null,
+   "val_tpr": null,
+   "val_fpr": null,
+   "val_n_pos": null
+  }
+ }
+}

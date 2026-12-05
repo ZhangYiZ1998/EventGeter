@@ -1,0 +1,17 @@
+{
+ "schema": "parser_heldout_verb_normalization.v1",
+ "source": "218 development records only",
+ "mapping": {
+  "stand_still": "stand",
+  "sit_down": "sit",
+  "squat_down": "squat",
+  "kneel_down": "kneel"
+ },
+ "reasons": {
+  "stand_still": "The development reference writes standing / stood / stands still as stand; the parser marks the held pose as stand_still. The whole name is unified; the event count is not changed.",
+  "sit_down": "The development reference writes sits down / sits back down (6 times) as sit; the parser writes sit_down. This is an encoding difference of the same verb of entering the pose; it is not mapped to other actions.",
+  "squat_down": "The development reference writes squats / squat down as squat; the parser writes squat_down. The naming of entering the squat is unified; other attributes and event counts are unchanged.",
+  "kneel_down": "The development reference writes the event of kneels back down as kneel; the parser writes kneel_down. The mapping acts on names only; event-count disagreements are kept."
+ },
+ "excluded": "No synonym/coreference/event-count/per-caption mapping; no heldout result consulted"
+}

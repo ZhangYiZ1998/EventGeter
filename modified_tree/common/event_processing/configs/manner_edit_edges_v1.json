@@ -1,0 +1,30 @@
+{
+  "schema": "motion.manner_edit_edges.v1",
+  "policy": "MANNER-DIRECTED-01.v1",
+  "review": "context/REMAINING_THREE_STAGES_CONTRACT.md; scoped sense/frame permission, not WordNet closure or motion-negative truth",
+  "lexical_evidence": {"resource": "OEWN2025", "sha256": "9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe", "review": "tools/wordnet_lexical_reviews_20261014_v1.json"},
+  "frames": {
+    "legacy_speed": {"dimension": "speed", "cores": null, "post_core_only": false},
+    "physical_speed": {"dimension": "speed", "cores": ["walk", "run", "jog", "step", "move", "slide", "crawl", "jump", "hop", "spin", "turn", "rotate", "wave", "swing", "punch", "kick", "clap", "shake"], "post_core_only": true},
+    "caution_motion": {"dimension": "caution", "cores": ["walk", "step", "move", "reach", "place", "put", "pick", "pick_up", "lift", "lower", "carry"], "post_core_only": true},
+    "postural_steadiness": {"dimension": "steadiness", "cores": ["balance", "stand", "stand_still", "hold"], "post_core_only": true}
+  },
+  "edges": [
+    {"source": "slowly", "target": "quickly", "frame": "legacy_speed", "sense": "physical speed; retained existing guards"},
+    {"source": "quickly", "target": "slowly", "frame": "legacy_speed", "sense": "physical speed; retained existing guards"},
+    {"source": "slowly", "target": "rapidly", "frame": "physical_speed", "sense": "physical motion rate"},
+    {"source": "rapidly", "target": "slowly", "frame": "physical_speed", "sense": "physical motion rate"},
+    {"source": "fast", "target": "slowly", "frame": "physical_speed", "sense": "oewn-fast__4.02.01..; not firmness/hold fast; directed only"},
+    {"source": "carefully", "target": "carelessly", "frame": "caution_motion", "sense": "oewn-carefully__4.02.02.. -> oewn-carelessly__4.02.00..; caution, not precision"},
+    {"source": "carelessly", "target": "carefully", "frame": "caution_motion", "sense": "caution, not precision"},
+    {"source": "cautiously", "target": "incautiously", "frame": "caution_motion", "sense": "oewn-cautiously__4.02.00.. -> oewn-incautiously__4.02.00.."},
+    {"source": "incautiously", "target": "cautiously", "frame": "caution_motion", "sense": "caution opposition"},
+    {"source": "steadily", "target": "unsteadily", "frame": "postural_steadiness", "sense": "oewn-steadily__4.02.00.. -> oewn-unsteadily__4.02.00..; not constant rate"},
+    {"source": "unsteadily", "target": "steadily", "frame": "postural_steadiness", "sense": "postural steadiness, not constant rate"}
+  ],
+  "conflict_members": {
+    "speed": ["slowly", "quickly", "rapidly", "fast", "swiftly", "hurriedly", "leisurely", "lazily", "sluggishly"],
+    "caution": ["carefully", "carelessly", "cautiously", "incautiously"],
+    "steadiness": ["steadily", "unsteadily", "shakily", "erratically", "jerkily"]
+  }
+}
